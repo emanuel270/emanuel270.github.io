@@ -1,1355 +1,867 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="BedrockSeed2D — Buscador de seeds para Minecraft Bedrock. Escáner, tienda, banco y cuenta.">
-  <meta name="theme-color" content="#1a1815" id="themeColorMeta">
-  <title>BedrockSeed2D · Buscador de Seeds y más</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
+  <title>BedrockSeed3D — Encuentra la seed perfecta para Minecraft Bedrock</title>
   <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    :root{
-      --bg-dark:#1a1815;--bg-panel:#252019;--bg-card:#2f2922;
-      --accent:#7cb342;--accent-hover:#9ccc65;--accent-soft:rgba(124,179,66,.15);
-      --text:#ece5db;--text-muted:#b5a898;--border:#463c30;
-      --danger:#e74c3c;--warn:#f39c12;--ok:#27ae60;--gold:#ffd700;
-      --plains:#8bc34a;--forest:#2e7d32;--desert:#fdd835;--snow:#e0e0e0;
-      --taiga:#558b2f;--jungle:#1b5e20;--ocean:#2980b9;
-      --village:#f39c12;--temple:#e67e22;--stronghold:#c0392b;
-      --mansion:#6d4c41;--monument:#006064;--ancient_city:#37474f;
-      --outpost:#8e44ad;--shipwreck:#5d4037;--ruin_portal:#d84315;--witch_hut:#7b1fa2;
-      --shadow-md:0 4px 20px rgba(0,0,0,.35);
-      --shadow-lg:0 10px 40px rgba(0,0,0,.5);
-      --grad:linear-gradient(90deg,#7cb342,#aed581);
+    /* ============================================================
+       VARIABLES Y RESET
+       ============================================================ */
+    :root {
+      --bg: #0d1117;
+      --bg-card: #161b22;
+      --bg-input: #21262d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+      --success: #3fb950;
+      --danger: #f85149;
+      --warning: #d29922;
+      --radius: 12px;
+      --shadow: 0 8px 24px rgba(0,0,0,0.4);
+      --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
-    [data-theme="light"]{
-      --bg-dark:#f5f0e8;--bg-panel:#ebe2d0;--bg-card:#ffffff;
-      --accent:#4a7c1f;--accent-hover:#5c8a2f;--accent-soft:rgba(74,124,31,.12);
-      --text:#2a2118;--text-muted:#6b5d4a;--border:#d4c8b0;
-      --shadow-md:0 4px 20px rgba(0,0,0,.1);
-      --shadow-lg:0 10px 40px rgba(0,0,0,.15);
-      --grad:linear-gradient(90deg,#4a7c1f,#7cb342);
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.6;
+      min-height: 100vh;
     }
-    html{scroll-behavior:smooth}
-    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg-dark);color:var(--text);line-height:1.65;min-height:100vh;transition:background .3s,color .3s}
-    a{color:var(--accent);text-decoration:none;transition:color .2s}
-    a:hover{color:var(--accent-hover)}
-    :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-    kbd{background:var(--bg-dark);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 .4rem;font-family:'Courier New',monospace;font-size:.75rem;color:var(--text-muted)}
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    button { cursor: pointer; font-family: inherit; }
+    input { font-family: inherit; }
 
-    /* ============ HEADER ============ */
-    .header{background:color-mix(in srgb,var(--bg-dark) 92%,transparent);backdrop-filter:blur(12px);border-bottom:2px solid var(--border);padding:1rem 2rem;position:sticky;top:0;z-index:100}
-    .header-inner{max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
-    .logo{display:flex;align-items:center;gap:.6rem;font-size:1.35rem;font-weight:800;color:var(--accent)}
-    .logo-icon{width:36px;height:36px;background:var(--accent);border-radius:8px;display:grid;place-items:center;font-size:1.2rem;color:#1a1612;font-weight:900;transition:transform .25s}
-    .logo:hover .logo-icon{transform:rotate(-8deg) scale(1.08)}
-    .nav-links{display:flex;gap:.4rem;list-style:none;flex-wrap:wrap;align-items:center}
-    .nav-btn{background:transparent;border:none;color:var(--text-muted);font-weight:600;font-size:.88rem;padding:.5rem .9rem;border-radius:8px;cursor:pointer;transition:all .2s;font-family:inherit}
-    .nav-btn:hover{color:var(--text);background:var(--bg-card)}
-    .nav-btn.active{color:#1a1612;background:var(--accent)}
-    .nav-btn.admin-btn{background:var(--warn);color:#1a1612}
-    .icon-btn{background:var(--bg-card);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:8px;cursor:pointer;display:grid;place-items:center;font-size:1rem;transition:all .2s}
-    .icon-btn:hover{border-color:var(--accent);transform:translateY(-2px)}
+    /* ============================================================
+       LAYOUT
+       ============================================================ */
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-    /* ============ VIEWS ============ */
-    .view{display:none;animation:fadeIn .4s ease-out}
-    .view.active{display:block}
-    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-    .section{max-width:1280px;margin:0 auto;padding:3rem 2rem}
-    .section-title{font-size:2rem;font-weight:800;margin-bottom:.5rem;letter-spacing:-.5px}
-    .section-subtitle{color:var(--text-muted);margin-bottom:2rem;max-width:740px;font-size:1.02rem}
-    .divider{height:1px;background:var(--border);max-width:1280px;margin:0 auto}
-
-    /* ============ HERO ============ */
-    .hero{max-width:1280px;margin:0 auto;padding:3.5rem 2rem 2.5rem;display:grid;grid-template-columns:1.15fr 1fr;gap:3rem;align-items:center;position:relative}
-    .hero::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 15% 25%,var(--accent-soft),transparent 40%),radial-gradient(circle at 85% 75%,var(--accent-soft),transparent 40%)}
-    .hero-eyebrow{display:inline-flex;align-items:center;gap:.5rem;background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent);font-size:.8rem;font-weight:800;padding:.35rem .85rem;border-radius:20px;margin-bottom:1.2rem;letter-spacing:.5px;text-transform:uppercase}
-    .hero h1{font-size:2.9rem;font-weight:800;line-height:1.12;margin-bottom:1rem;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-    .hero h1 .overworld-word{-webkit-text-fill-color:var(--accent);background:none;font-style:italic;font-weight:900}
-    .hero p{color:var(--text-muted);font-size:1.1rem;margin-bottom:1.6rem;max-width:560px}
-    .hero p strong{color:var(--text)}
-    .hero-badges{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.5rem}
-    .badge{background:var(--bg-card);border:1px solid var(--border);padding:.35rem .8rem;border-radius:20px;font-size:.78rem;color:var(--text-muted);font-weight:600;transition:transform .2s,border-color .2s}
-    .badge:hover{transform:translateY(-2px);border-color:var(--accent)}
-    .badge-success{border-color:var(--ok);color:var(--ok)}
-    .badge-overworld{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-    .btn-group{display:flex;flex-wrap:wrap;gap:1rem}
-    .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 1.6rem;border-radius:8px;font-weight:700;font-size:.95rem;cursor:pointer;border:none;transition:transform .15s,box-shadow .15s,background .2s;text-decoration:none;font-family:inherit}
-    .btn:active{transform:scale(.97)}
-    .btn:disabled{opacity:.4;cursor:not-allowed}
-    .btn-sm{padding:.5rem 1rem;font-size:.82rem}
-    .btn-primary{background:var(--accent);color:#1a1612}
-    .btn-primary:hover:not(:disabled){background:var(--accent-hover);box-shadow:0 0 20px var(--accent-soft)}
-    .btn-secondary{background:transparent;color:var(--text);border:1.5px solid var(--border)}
-    .btn-secondary:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-    .btn-danger{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
-    .btn-danger:hover:not(:disabled){background:rgba(231,76,60,.1)}
-    .btn-full{width:100%;justify-content:center}
-
-    .terminal-card{background:#0d0b09;border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow-lg)}
-    .terminal-bar{display:flex;align-items:center;gap:.5rem;padding:.6rem 1rem;background:#1a1612;border-bottom:1px solid #2a2520}
-    .dot{width:12px;height:12px;border-radius:50%}
-    .dot-red{background:#ff5f56}.dot-yellow{background:#ffbd2e}.dot-green{background:#27c93f}
-    .terminal-title{margin-left:auto;color:#8a7d6d;font-size:.75rem;font-family:'Courier New',monospace}
-    .terminal-body{padding:1rem;font-family:'Courier New',monospace;font-size:.82rem;line-height:1.7;min-height:200px;color:#aed581}
-    .t-line{opacity:0;animation:t-fade .25s ease forwards}
-    .t-prompt{color:#7cb342;font-weight:700}.t-cmd{color:#e8e0d5}.t-ok{color:#27ae60}
-    .t-hit{color:#9ccc65}.t-muted{color:#6b5d4a}
-    @keyframes t-fade{to{opacity:1}}
-
-    /* ============ FEATURES / FAQ / CHANGELOG / DOWNLOAD ============ */
-    .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
-    .feature-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.4rem;transition:transform .25s,border-color .25s,box-shadow .25s}
-    .feature-card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:var(--shadow-md)}
-    .feature-icon{font-size:1.6rem;margin-bottom:.6rem;display:block}
-    .feature-card h3{font-size:1rem;margin-bottom:.3rem;color:var(--accent)}
-    .feature-card p{font-size:.85rem;color:var(--text-muted)}
-
-    .faq-list{display:flex;flex-direction:column;gap:.6rem;max-width:900px}
-    .faq-item{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .2s}
-    .faq-item[open]{border-color:var(--accent)}
-    .faq-item summary{padding:.9rem 1.1rem;cursor:pointer;font-weight:700;color:var(--text);display:flex;justify-content:space-between;align-items:center;list-style:none;font-size:.95rem}
-    .faq-item summary::-webkit-details-marker{display:none}
-    .faq-item summary::after{content:'＋';color:var(--accent);font-size:1.1rem;transition:transform .2s;font-weight:400}
-    .faq-item[open] summary::after{content:'－';transform:rotate(180deg)}
-    .faq-body{padding:0 1.1rem 1rem;color:var(--text-muted);font-size:.88rem;line-height:1.7}
-    .faq-body strong{color:var(--text)}
-
-    .changelog-list{display:flex;flex-direction:column;gap:.8rem}
-    .release{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:1rem 1.3rem}
-    .release-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem;flex-wrap:wrap;gap:.5rem}
-    .release-tag{background:var(--accent);color:#1a1612;padding:.15rem .6rem;border-radius:6px;font-weight:800;font-size:.8rem;font-family:'Courier New',monospace}
-    .release-date{color:var(--text-muted);font-size:.78rem}
-    .release-body{color:var(--text-muted);font-size:.85rem;white-space:pre-wrap;line-height:1.5;max-height:150px;overflow-y:auto;margin-top:.4rem}
-    .changelog-empty{background:var(--bg-card);border:1px dashed var(--border);border-radius:10px;padding:1.5rem;text-align:center;color:var(--text-muted);font-size:.85rem}
-
-    .links-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
-    .link-card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:1.3rem;text-align:center;transition:border-color .2s,transform .2s}
-    .link-card:hover{border-color:var(--accent);transform:translateY(-3px)}
-    .link-card.stable{border-color:var(--ok)}
-    .link-card .icon{font-size:1.8rem;margin-bottom:.5rem;display:block}
-    .link-card h4{margin-bottom:.3rem;font-size:.95rem}
-    .link-card p{font-size:.8rem;color:var(--text-muted);margin-bottom:.8rem}
-    .link-card .btn{font-size:.82rem;padding:.5rem 1rem}
-
-    /* ============ SCANNER ============ */
-    .scanner-layout{display:grid;grid-template-columns:340px 1fr;gap:2rem;align-items:start}
-    .scanner-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;position:sticky;top:90px}
-    .scanner-panel h3{font-size:1.05rem;color:var(--accent);margin-bottom:1rem}
-    .form-group{margin-bottom:1rem}
-    .form-group label{display:block;font-size:.78rem;color:var(--text-muted);margin-bottom:.4rem;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
-    .form-group input,.form-group select,.form-group textarea{width:100%;padding:.6rem .8rem;background:var(--bg-dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.9rem;outline:none;font-family:inherit;transition:border-color .2s,box-shadow .2s}
-    .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-    .form-group textarea{resize:vertical;min-height:90px}
-    .num-row{display:flex;gap:.4rem;align-items:stretch}
-    .num-row input{flex:1}
-    .num-steppers{display:flex;flex-direction:column;gap:2px}
-    .num-stepper{background:var(--bg-dark);border:1px solid var(--border);color:var(--text-muted);width:26px;height:calc(50% - 1px);border-radius:4px;cursor:pointer;font-size:.7rem;font-weight:700;line-height:1;transition:all .15s;display:grid;place-items:center;padding:0}
-    .num-stepper:hover{border-color:var(--accent);color:var(--accent)}
-    .chip-group{display:flex;flex-wrap:wrap;gap:.4rem}
-    .chip{background:var(--bg-dark);border:1px solid var(--border);color:var(--text-muted);padding:.35rem .75rem;border-radius:16px;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
-    .chip:hover{border-color:var(--accent);color:var(--text)}
-    .chip.active{background:var(--accent);color:#1a1612;border-color:var(--accent)}
-    .preset-buttons{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem}
-    .preset{background:var(--bg-dark);border:1px solid var(--border);color:var(--text);padding:.4rem .7rem;border-radius:6px;font-size:.75rem;cursor:pointer;font-weight:600;transition:all .15s;font-family:inherit}
-    .preset:hover{border-color:var(--accent);background:var(--bg-panel)}
-    .scanner-actions{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem}
-    .scanner-results{display:flex;flex-direction:column;gap:1.2rem}
-    .progress-section,.results-section,.chart-section,.inspector-section{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.4rem}
-    .progress-header{display:flex;justify-content:space-between;font-size:.82rem;color:var(--text-muted);margin-bottom:.5rem;flex-wrap:wrap;gap:.4rem}
-    .progress-stats{color:var(--accent);font-weight:600}
-    .progress-bar{height:8px;background:var(--bg-dark);border-radius:4px;overflow:hidden;margin-bottom:.9rem}
-    .progress-fill{height:100%;background:var(--grad);width:0%;transition:width .2s;border-radius:4px}
-    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem}
-    .stat{background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;padding:.6rem;text-align:center}
-    .stat-value{display:block;font-size:1.2rem;font-weight:800;color:var(--accent);font-family:'Courier New',monospace}
-    .stat-label{display:block;font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:.15rem}
-    .results-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem;flex-wrap:wrap;gap:.6rem}
-    .results-header h3{color:var(--accent);font-size:1rem}
-    .results-controls{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
-    .filter-input{padding:.5rem .8rem;background:var(--bg-dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.82rem;outline:none;min-width:150px}
-    .filter-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-    .results-table-wrapper{max-height:450px;overflow-y:auto;border-radius:8px;border:1px solid var(--border)}
-    .results-table{width:100%;border-collapse:collapse;font-size:.82rem}
-    .results-table thead{position:sticky;top:0;background:var(--bg-dark);z-index:10}
-    .results-table th{text-align:left;padding:.6rem;color:var(--text-muted);font-weight:700;font-size:.72rem;text-transform:uppercase;border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
-    .results-table th:hover{color:var(--accent)}
-    .results-table td{padding:.6rem;border-bottom:1px solid var(--border);vertical-align:middle}
-    .results-table tbody tr:hover{background:var(--bg-panel)}
-    .empty-row td{text-align:center;color:var(--text-muted);padding:1.8rem !important;font-style:italic}
-    .seed-cell{font-family:'Courier New',monospace;color:var(--accent);font-weight:600;white-space:nowrap}
-    .copy-btn{background:none;border:none;color:var(--text-muted);cursor:pointer;padding:0 .3rem;font-size:.9rem;transition:color .15s}
-    .copy-btn:hover{color:var(--accent)}
-    .tag{display:inline-block;padding:.15rem .45rem;border-radius:4px;font-size:.7rem;font-weight:700;margin:.1rem;color:#1a1612}
-    .tag-plains{background:var(--plains)}.tag-forest{background:var(--forest);color:#fff}
-    .tag-desert{background:var(--desert)}.tag-snow{background:var(--snow)}
-    .tag-taiga{background:var(--taiga);color:#fff}.tag-jungle{background:var(--jungle);color:#fff}
-    .tag-ocean{background:var(--ocean);color:#fff}.tag-village{background:var(--village)}
-    .tag-temple{background:var(--temple)}.tag-stronghold{background:var(--stronghold);color:#fff}
-    .tag-mansion{background:var(--mansion);color:#fff}.tag-monument{background:var(--monument);color:#fff}
-    .tag-ancient_city{background:var(--ancient_city);color:#fff}.tag-outpost{background:var(--outpost);color:#fff}
-    .tag-shipwreck{background:var(--shipwreck);color:#fff}.tag-ruin_portal{background:var(--ruin_portal);color:#fff}
-    .tag-witch_hut{background:var(--witch_hut);color:#fff}
-    .distance-good{color:var(--ok);font-weight:700}.distance-mid{color:var(--warn);font-weight:700}.distance-far{color:var(--text-muted)}
-    .inspector-row{display:flex;gap:.5rem;margin-bottom:.7rem;flex-wrap:wrap}
-    .inspector-row input{flex:1;min-width:180px;padding:.5rem .8rem;background:var(--bg-dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.85rem;outline:none;font-family:'Courier New',monospace}
-    .inspector-row input:focus{border-color:var(--accent)}
-    .inspector-result{background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;padding:.9rem;font-size:.82rem;color:var(--text-muted)}
-    .inspector-result strong{color:var(--text)}
-    #biomeChart{width:100%;height:auto;display:block}
-    .session-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:1.2rem}
-    .session-stat{text-align:center}
-    .session-stat-value{display:block;font-size:1.2rem;font-weight:800;color:var(--accent);font-family:'Courier New',monospace}
-    .session-stat-label{display:block;font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:.15rem}
-
-    /* ============ TIENDA ============ */
-    .shop-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.6rem}
-    .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
-    .shop-item{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
-    .shop-item:hover{border-color:var(--accent);transform:translateY(-3px)}
-    .shop-item.owned{border-color:var(--ok)}
-    .shop-item.out{opacity:.5;border-style:dashed}
-    .shop-icon{font-size:2rem;margin-bottom:.4rem}
-    .shop-name{font-size:.98rem;font-weight:700;margin-bottom:.3rem;color:var(--text)}
-    .shop-desc{font-size:.8rem;color:var(--text-muted);flex:1;margin-bottom:.7rem;min-height:2.2em}
-    .shop-meta{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;margin-bottom:.5rem;color:var(--text-muted)}
-    .shop-price{font-family:'Courier New',monospace;font-weight:800;font-size:1.05rem;color:var(--accent)}
-    .shop-category{font-size:.66rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);font-weight:700;margin-bottom:.3rem}
-    .shop-owned-badge{display:inline-block;background:var(--ok);color:#fff;padding:.15rem .5rem;border-radius:10px;font-size:.65rem;font-weight:800;text-transform:uppercase;margin-left:.3rem}
-
-    /* ============ CUENTA / LOGIN ============ */
-    .auth-card{max-width:420px;margin:2rem auto;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:2rem}
-    .auth-card h2{font-size:1.4rem;margin-bottom:1.3rem;color:var(--accent)}
-    .auth-card p{color:var(--text-muted);font-size:.88rem;margin-top:1rem;text-align:center}
-    .profile-bar{display:flex;justify-content:space-between;align-items:center;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.4rem;margin-bottom:1.5rem;flex-wrap:wrap;gap:.8rem}
-    .profile-info{display:flex;align-items:center;gap:.9rem}
-    .avatar{width:48px;height:48px;border-radius:50%;background:var(--grad);color:#1a1612;display:grid;place-items:center;font-size:1.3rem;font-weight:900}
-    .profile-name{font-size:1.05rem;font-weight:700}
-    .role-badge{display:inline-block;padding:.15rem .55rem;border-radius:12px;font-size:.68rem;font-weight:800;text-transform:uppercase;margin-left:.5rem}
-    .role-user{background:var(--bg-dark);border:1px solid var(--border);color:var(--text-muted)}
-    .role-admin{background:var(--warn);color:#1a1612}
-    .dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
-    .dash-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.3rem}
-    .dash-card h3{font-size:1rem;margin-bottom:.9rem;color:var(--accent)}
-    .balance-display{font-size:2rem;font-weight:900;color:var(--accent);font-family:'Courier New',monospace;padding:.9rem;background:var(--bg-dark);border-radius:10px;text-align:center;margin-bottom:.9rem;border:1px solid var(--border)}
-    .balance-display small{font-size:.85rem;color:var(--text-muted);font-weight:600}
-    .history-list{list-style:none;font-size:.8rem;max-height:180px;overflow-y:auto}
-    .history-list li{padding:.45rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:.5rem;align-items:center}
-    .history-list li:last-child{border-bottom:none}
-    .history-list .date{color:var(--text-muted);font-size:.68rem;display:block}
-    .history-list .amount-pos{color:var(--ok);font-weight:700}
-    .history-list .amount-neg{color:var(--danger);font-weight:700}
-    .inventory-list{display:flex;flex-direction:column;gap:.5rem}
-    .inventory-item{display:flex;align-items:center;gap:.7rem;background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;padding:.55rem .7rem}
-    .inventory-icon{font-size:1.3rem}
-    .inventory-name{font-weight:700;font-size:.88rem}
-    .inventory-date{font-size:.68rem;color:var(--text-muted);margin-top:.1rem}
-    .message{padding:.7rem 1rem;border-radius:8px;margin-bottom:.9rem;font-size:.85rem;border-left:4px solid var(--accent);background:var(--accent-soft)}
-    .message.error{border-left-color:var(--danger);background:rgba(231,76,60,.1)}
-    .message.success{border-left-color:var(--ok);background:rgba(39,174,96,.1)}
-    .hidden{display:none !important}
-
-    /* ============ ADMIN ============ */
-    .admin-item-row{display:grid;grid-template-columns:2.2rem 1fr 5rem 3rem 4rem auto;gap:.4rem;align-items:center;margin-bottom:.5rem;font-size:.82rem}
-    .admin-item-row input,.admin-item-row select{padding:.4rem .5rem;background:var(--bg-dark);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;width:100%;font-family:inherit}
-    .admin-item-row button{padding:.4rem .7rem;background:var(--danger);color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:.72rem}
-    .admin-item-row button[data-action="save"]{background:var(--ok)}
-    .reports-list{display:flex;flex-direction:column;gap:.4rem;max-height:400px;overflow-y:auto}
-    .report-item{background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
-    .report-item a{font-weight:700;color:var(--accent)}
-    .report-item .meta{color:var(--text-muted);font-size:.72rem}
-
-    /* ============ FOOTER ============ */
-    .footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-muted);font-size:.82rem;margin-top:2rem}
-    .footer-small{font-size:.72rem;margin-top:.4rem;opacity:.7}
-
-    /* ============ TOAST ============ */
-    .toast-container{position:fixed;bottom:1.5rem;right:1.5rem;display:flex;flex-direction:column;gap:.5rem;z-index:1000;pointer-events:none}
-    .toast{background:var(--bg-card);border:1px solid var(--border);border-left:4px solid var(--accent);padding:.7rem 1.1rem;border-radius:8px;box-shadow:var(--shadow-md);display:flex;align-items:center;gap:.6rem;font-size:.85rem;transform:translateX(120%);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .3s;pointer-events:auto;max-width:340px}
-    .toast.show{transform:translateX(0);opacity:1}
-    .toast-error{border-left-color:var(--danger)}
-    .toast-ok{border-left-color:var(--ok)}
-    .toast-warn{border-left-color:var(--warn)}
-
-    /* ============ RESPONSIVE ============ */
-    @media (max-width:1000px){
-      .hero{grid-template-columns:1fr;padding:2.5rem 1.5rem}
-      .hero h1{font-size:2.2rem}
-      .scanner-layout{grid-template-columns:1fr}
-      .scanner-panel{position:static}
-      .stats-grid,.session-stats{grid-template-columns:repeat(2,1fr)}
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(13,17,23,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    @media (max-width:600px){
-      .header{padding:.8rem 1rem}
-      .header-inner{flex-direction:column;align-items:flex-start}
-      .nav-links{gap:.2rem}
-      .nav-btn{font-size:.78rem;padding:.4rem .7rem}
-      .hero h1{font-size:1.8rem}
-      .section{padding:2rem 1.2rem}
-      .section-title{font-size:1.5rem}
-      .btn-group{flex-direction:column}
-      .btn{justify-content:center}
-      .results-table{font-size:.72rem}
-      .results-table th,.results-table td{padding:.45rem .35rem}
-      .toast-container{left:1rem;right:1rem;bottom:1rem}
-      .toast{max-width:100%}
-      .admin-item-row{grid-template-columns:1fr}
-      .results-controls{width:100%}
-      .filter-input{width:100%;min-width:0}
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 1.15rem; color: var(--text);
+    }
+    .logo-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, #238636, #58a6ff);
+      display: grid; place-items: center; font-size: 1.1rem;
+    }
+    nav { display: flex; gap: 24px; align-items: center; }
+    nav a { color: var(--text-muted); font-size: 0.9rem; font-weight: 500; }
+    nav a:hover { color: var(--text); }
+    .nav-auth { display: flex; gap: 10px; align-items: center; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 18px; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+      border: 1px solid transparent; transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #0d1117; }
+    .btn-primary:hover { background: var(--accent-hover); color: #0d1117; }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-ghost { background: transparent; border: none; color: var(--text-muted); }
+    .btn-ghost:hover { color: var(--text); }
+    .btn-success { background: var(--success); color: #0d1117; }
+    .btn-success:hover { opacity: 0.9; }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+    .btn-block { width: 100%; }
+
+    /* Hero */
+    .hero {
+      padding: 80px 0 60px;
+      text-align: center;
+      background: radial-gradient(ellipse at top, rgba(88,166,255,0.12), transparent 60%);
+    }
+    .hero-badge {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: rgba(88,166,255,0.12); border: 1px solid rgba(88,166,255,0.3);
+      color: var(--accent); font-size: 0.8rem; font-weight: 600; margin-bottom: 20px;
+    }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; margin-bottom: 16px; }
+    .hero h1 span { color: var(--accent); }
+    .hero p {
+      max-width: 640px; margin: 0 auto 28px;
+      color: var(--text-muted); font-size: 1.05rem;
+    }
+    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* Sections */
+    section { padding: 64px 0; }
+    .section-title { font-size: 1.7rem; font-weight: 700; margin-bottom: 12px; }
+    .section-sub { color: var(--text-muted); margin-bottom: 36px; }
+
+    /* Feature cards */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .feature-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(88,166,255,0.12);
+      display: grid; place-items: center; font-size: 1.3rem; margin-bottom: 14px;
+    }
+    .feature-card h3 { font-size: 1rem; margin-bottom: 8px; }
+    .feature-card p { color: var(--text-muted); font-size: 0.9rem; }
+
+    /* Download */
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .download-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .download-card .os-icon { font-size: 2.2rem; margin-bottom: 12px; }
+    .download-card h3 { margin-bottom: 6px; }
+    .download-card p { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px; }
+
+    /* Auth Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%; max-width: 420px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: modalIn 0.2s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 22px; border-bottom: 1px solid var(--border);
+    }
+    .modal-header h2 { font-size: 1.1rem; }
+    .modal-close {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 1.4rem; line-height: 1; padding: 4px;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-body { padding: 22px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--bg-input); border-radius: 8px; padding: 4px; }
+    .tab {
+      flex: 1; padding: 9px; border: none; border-radius: 6px;
+      background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.85rem;
+    }
+    .tab.active { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+    /* Forms */
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .form-group input {
+      width: 100%; padding: 10px 12px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); font-size: 0.9rem;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus { outline: none; border-color: var(--accent); }
+    .form-group input::placeholder { color: var(--text-muted); opacity: 0.6; }
+    .form-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+    .form-error { font-size: 0.82rem; color: var(--danger); margin-top: 4px; display: none; }
+    .form-error.visible { display: block; }
+
+    /* Verification code input */
+    .code-inputs { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+    .code-inputs input {
+      width: 44px; height: 52px; text-align: center; font-size: 1.4rem; font-weight: 700;
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    }
+    .code-inputs input:focus { outline: none; border-color: var(--accent); }
+
+    /* Profile */
+    .profile-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .profile-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, #238636, #58a6ff);
+      display: grid; place-items: center;
+      font-size: 1.8rem; font-weight: 700; color: #fff;
+      margin: 0 auto 16px;
+    }
+    .profile-name { text-align: center; font-size: 1.2rem; font-weight: 700; }
+    .profile-email { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .profile-stats { display: flex; justify-content: center; gap: 32px; margin: 20px 0; }
+    .profile-stat { text-align: center; }
+    .profile-stat .value { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+    .profile-stat .label { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 300;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 18px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.88rem; box-shadow: var(--shadow);
+      transform: translateY(80px); opacity: 0;
+      transition: all 0.25s ease;
+      max-width: 360px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* Utilities */
+    .hidden { display: none !important; }
+    .text-center { text-align: center; }
+    .mt-16 { margin-top: 16px; }
+    .mt-8 { margin-top: 8px; }
+
+    @media (max-width: 640px) {
+      nav a:not(.nav-auth a) { display: none; }
+      .hero { padding: 48px 0 40px; }
+      section { padding: 48px 0; }
     }
   </style>
 </head>
 <body>
 
-<!-- ============ HEADER ============ -->
-<header class="header">
-  <div class="header-inner">
-    <a class="logo" href="#" onclick="showView('inicio');return false;">
-      <span class="logo-icon">⛏</span><span>BedrockSeed2D</span>
-    </a>
-    <nav>
-      <ul class="nav-links">
-        <li><button class="nav-btn active" data-view="inicio">Inicio</button></li>
-        <li><button class="nav-btn" data-view="escaner">Escáner</button></li>
-        <li><button class="nav-btn" data-view="tienda">Tienda</button></li>
-        <li><button class="nav-btn" data-view="cuenta" id="cuentaBtn">Cuenta</button></li>
-        <li><button class="nav-btn admin-btn hidden" data-view="admin" id="adminBtn">👑 Admin</button></li>
-        <li><button id="themeToggle" class="icon-btn" aria-label="Cambiar tema">🌙</button></li>
-      </ul>
-    </nav>
-  </div>
-</header>
+  <!-- ============================================================
+       HEADER
+       ============================================================ -->
+  <header>
+    <div class="container header-inner">
+      <a href="#" class="logo">
+        <span class="logo-icon">⛏️</span>
+        BedrockSeed3D
+      </a>
+      <nav>
+        <a href="#features">Características</a>
+        <a href="#download">Descargar</a>
+        <div class="nav-auth" id="navAuth">
+          <!-- Se rellena dinámicamente con JS -->
+        </div>
+      </nav>
+    </div>
+  </header>
 
-<!-- ============ VISTA: INICIO ============ -->
-<div class="view active" id="view-inicio">
-
+  <!-- ============================================================
+       HERO
+       ============================================================ -->
   <section class="hero">
-    <div>
-      <span class="hero-eyebrow">🌍 Solo Overworld</span>
-      <h1>Encuentra la seed perfecta para el <span class="overworld-word">Overworld</span></h1>
-      <p>BedrockSeed2D escanea miles de seeds de 64 bits y busca biomas y estructuras <strong>únicamente en el Overworld</strong>. No busca en el Nether ni en el End.</p>
-      <div class="hero-badges">
-        <span class="badge badge-overworld">🌍 Solo Overworld</span>
-        <span class="badge badge-success">✅ Android 100% funcional</span>
-        <span class="badge">🧩 Motor propio</span>
-        <span class="badge">📊 CSV / JSON</span>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" onclick="showView('escaner')">▶ Probar el escáner</button>
-        <a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank" rel="noopener" class="btn btn-secondary">📦 Ver releases</a>
+    <div class="container">
+      <span class="hero-badge">Versión 2.4.3.1 disponible</span>
+      <h1>Encuentra la <span>seed perfecta</span><br>para Minecraft Bedrock</h1>
+      <p>
+        BedrockSeed3D calcula y filtra millones de seeds mediante algoritmos matemáticos
+        directos. Sin entrar al juego, sin cargar mundos: solo resultados precisos.
+      </p>
+      <div class="hero-actions">
+        <a href="#download" class="btn btn-primary">⬇️ Descargar gratis</a>
+        <a href="#features" class="btn btn-outline">Ver características</a>
       </div>
     </div>
-    <div class="terminal-card">
-      <div class="terminal-bar">
-        <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
-        <span class="terminal-title">bedrockseed2d — scan --dimension overworld</span>
+  </section>
+
+  <!-- ============================================================
+       FEATURES
+       ============================================================ -->
+  <section id="features">
+    <div class="container">
+      <h2 class="section-title">Todo lo que necesitas para tu próxima aventura</h2>
+      <p class="section-sub">Diseñado para speedrunners, builders y supervivientes exigentes.</p>
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🔍</div>
+          <h3>Búsqueda masiva de seeds</h3>
+          <p>Analiza hasta 20.000 seeds por segundo. Filtra por biomas, estructuras y distancia al spawn.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🗺️</div>
+          <h3>Visor 2D interactivo</h3>
+          <p>Explora el mapa de cada seed candidata. Visualiza aldeas, templos, portales y más.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <h3>Presets rápidos</h3>
+          <p>Speedrun, Nether, Supervivencia y "3 aldeas juntas". Un clic y listo.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📋</div>
+          <h3>Copiar seed al instante</h3>
+          <p>Copia la seed con su descripción completa para pegarla directamente en Minecraft.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💾</div>
+          <h3>Recuerda tus filtros</h3>
+          <p>Tus preferencias se guardan entre sesiones. No pierdas tiempo reconfigurando.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🖥️</div>
+          <h3>Multiplataforma</h3>
+          <p>Disponible para Windows, Linux (compilación) y Android (APK nativo).</p>
+        </div>
       </div>
-      <pre class="terminal-body" id="terminalBody"></pre>
     </div>
   </section>
 
-  <div class="divider"></div>
+  <!-- ============================================================
+       DOWNLOAD
+       ============================================================ -->
+  <section id="download">
+    <div class="container">
+      <h2 class="section-title">Descarga BedrockSeed3D</h2>
+      <p class="section-sub">Elige tu plataforma y empieza a buscar tu seed ideal.</p>
 
-  <section class="section">
-    <h2 class="section-title">¿Qué hace BedrockSeed2D?</h2>
-    <p class="section-subtitle">Escaneo de seeds, filtros combinados y exportación de candidatos.</p>
-    <div class="features-grid">
-      <div class="feature-card"><span class="feature-icon">🌍</span><h3>Solo Overworld</h3><p>Biomas y estructuras únicamente del Overworld.</p></div>
-      <div class="feature-card"><span class="feature-icon">🔢</span><h3>Seeds 64 bits</h3><p>Rangos consecutivos procesados por el motor C/C++.</p></div>
-      <div class="feature-card"><span class="feature-icon">🌱</span><h3>Filtro de biomas</h3><p>Todos los biomas seleccionados deben aparecer.</p></div>
-      <div class="feature-card"><span class="feature-icon">🏰</span><h3>Filtro de estructuras</h3><p>Todas las estructuras dentro del radio.</p></div>
-      <div class="feature-card"><span class="feature-icon">📄</span><h3>CSV y JSON</h3><p>Exporta resultados parciales o totales.</p></div>
-      <div class="feature-card"><span class="feature-icon">🧩</span><h3>Motor propio</h3><p>Algoritmos directos sin cargar mundos.</p></div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <section class="section">
-    <h2 class="section-title">Preguntas frecuentes</h2>
-    <div class="faq-list">
-      <details class="faq-item" open>
-        <summary>¿Qué significa "solo Overworld"?</summary>
-        <div class="faq-body">BedrockSeed2D busca biomas y estructuras <strong>únicamente en el Overworld</strong>. No busca estructuras del Nether (fortalezas, bastiones) ni del End (ciudades del End, naves).</div>
-      </details>
-      <details class="faq-item">
-        <summary>¿Qué estructuras del Overworld puedo buscar?</summary>
-        <div class="faq-body">Aldeas, templos, fortalezas, mansiones, monumentos oceánicos, ciudades antiguas, puestos de saqueadores, naufragios, portales en ruinas y cabañas de bruja.</div>
-      </details>
-      <details class="faq-item">
-        <summary>¿Funciona con la última versión de Minecraft Bedrock?</summary>
-        <div class="faq-body">Sí. Las seeds son <strong>reales hasta Bedrock 1.26.70</strong>.</div>
-      </details>
-      <details class="faq-item">
-        <summary>¿Hay versión para Android?</summary>
-        <div class="faq-body">Sí, el <strong>APK funciona al 100%</strong>. Firmado con herramientas oficiales de Google.</div>
-      </details>
-      <details class="faq-item">
-        <summary>¿Se publicará en Google Play?</summary>
-        <div class="faq-body">No está previsto. Distribución directa desde <a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank" rel="noopener">releases</a>.</div>
-      </details>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <section class="section">
-    <h2 class="section-title">Changelog</h2>
-    <p class="section-subtitle">Últimas versiones publicadas en GitHub.</p>
-    <div class="changelog-list" id="changelogList">
-      <div class="changelog-empty">Cargando releases…</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <section class="section">
-    <h2 class="section-title">Descargas</h2>
-    <p class="section-subtitle">Última versión: <strong>BedrockSeed3D 2.4.3</strong> · seeds reales hasta <strong>1.26.70</strong>.</p>
-    <div class="links-grid">
-      <div class="link-card stable"><span class="icon">🪟</span><h4>Windows</h4><p>Instalador Inno Setup</p><a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank" rel="noopener" class="btn btn-secondary">Ver releases</a></div>
-      <div class="link-card stable"><span class="icon">🐧</span><h4>Linux</h4><p>Compila con <code>./compilar_linux.sh</code></p><a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank" rel="noopener" class="btn btn-secondary">Ver releases</a></div>
-      <div class="link-card stable"><span class="icon">🤖</span><h4>Android</h4><p>APK funcional al 100%</p><a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank" rel="noopener" class="btn btn-secondary">Descargar APK</a></div>
-      <div class="link-card"><span class="icon">📘</span><h4>Documentación</h4><p>README completo</p><a href="https://github.com/emanuel270/emanuel270w" target="_blank" rel="noopener" class="btn btn-secondary">Leer README</a></div>
-    </div>
-  </section>
-</div>
-
-<!-- ============ VISTA: ESCÁNER ============ -->
-<div class="view" id="view-escaner">
-  <section class="section">
-    <h2 class="section-title">Escáner de seeds</h2>
-    <p class="section-subtitle">Simulación interactiva del motor real. Solo Overworld.</p>
-
-    <div class="session-stats">
-      <div class="session-stat"><span class="session-stat-value" id="sessTotalScans">0</span><span class="session-stat-label">Escaneos</span></div>
-      <div class="session-stat"><span class="session-stat-value" id="sessTotalSeeds">0</span><span class="session-stat-label">Seeds</span></div>
-      <div class="session-stat"><span class="session-stat-value" id="sessTotalHits">0</span><span class="session-stat-label">Coincidencias</span></div>
-      <div class="session-stat"><span class="session-stat-value" id="sessBestDist">—</span><span class="session-stat-label">Mejor dist.</span></div>
-    </div>
-
-    <div class="scanner-layout">
-      <aside class="scanner-panel">
-        <h3>⚙️ Configuración</h3>
-        <div class="form-group"><label>Seed inicial</label><input type="text" id="startSeed" value="0"></div>
-        <div class="form-group"><label>Cantidad</label><div class="num-row"><input type="number" id="seedCount" value="5000" min="100" max="200000" step="100"><div class="num-steppers"><button type="button" class="num-stepper" data-target="seedCount" data-step="100" data-mode="inc">▲</button><button type="button" class="num-stepper" data-target="seedCount" data-step="100" data-mode="dec">▼</button></div></div></div>
-        <div class="form-group"><label>Radio (bloques)</label><div class="num-row"><input type="number" id="radius" value="2000" min="500" max="10000" step="100"><div class="num-steppers"><button type="button" class="num-stepper" data-target="radius" data-step="100" data-mode="inc">▲</button><button type="button" class="num-stepper" data-target="radius" data-step="100" data-mode="dec">▼</button></div></div></div>
-        <div class="form-group"><label>Máx. resultados</label><div class="num-row"><input type="number" id="maxResults" value="50" min="5" max="200" step="5"><div class="num-steppers"><button type="button" class="num-stepper" data-target="maxResults" data-step="5" data-mode="inc">▲</button><button type="button" class="num-stepper" data-target="maxResults" data-step="5" data-mode="dec">▼</button></div></div></div>
-        <div class="form-group"><label>Biomas del Overworld</label><div class="chip-group" data-group="biomes"><button type="button" class="chip" data-value="plains">Llanura</button><button type="button" class="chip" data-value="forest">Bosque</button><button type="button" class="chip" data-value="desert">Desierto</button><button type="button" class="chip" data-value="snow">Nieve</button><button type="button" class="chip" data-value="taiga">Taiga</button><button type="button" class="chip" data-value="jungle">Jungla</button><button type="button" class="chip" data-value="ocean">Océano</button></div></div>
-        <div class="form-group"><label>Estructuras del Overworld</label><div class="chip-group" data-group="structures"><button type="button" class="chip" data-value="village">Aldea</button><button type="button" class="chip" data-value="temple">Templo</button><button type="button" class="chip" data-value="stronghold">Fortaleza</button><button type="button" class="chip" data-value="mansion">Mansión</button><button type="button" class="chip" data-value="monument">Monumento</button><button type="button" class="chip" data-value="ancient_city">Ciudad antigua</button><button type="button" class="chip" data-value="outpost">Puesto saqueadores</button><button type="button" class="chip" data-value="shipwreck">Naufragio</button><button type="button" class="chip" data-value="ruin_portal">Portal en ruinas</button><button type="button" class="chip" data-value="witch_hut">Cabaña bruja</button></div></div>
-        <div class="form-group"><label>Presets</label><div class="preset-buttons" id="presetButtons"></div></div>
-        <div class="scanner-actions">
-          <button id="scanBtn" class="btn btn-primary btn-full">▶ Iniciar escaneo</button>
-          <button id="cancelBtn" class="btn btn-secondary btn-full" disabled>⏹ Cancelar</button>
-          <button id="resetBtn" class="btn btn-danger btn-full">🔄 Reiniciar</button>
-          <button id="shareBtn" class="btn btn-secondary btn-full">🔗 Compartir</button>
+      <div class="download-grid">
+        <div class="download-card">
+          <div class="os-icon">🪟</div>
+          <h3>Windows</h3>
+          <p>Instalador .exe listo para usar. Compatible con Windows 10/11.</p>
+          <a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank" rel="noopener" class="btn btn-primary btn-block">
+            ⬇️ Descargar para Windows
+          </a>
         </div>
-      </aside>
+        <div class="download-card">
+          <div class="os-icon">🐧</div>
+          <h3>Linux</h3>
+          <p>Compila el paquete .deb desde el código fuente. Instrucciones incluidas.</p>
+          <a href="https://github.com/emanuel270/emanuel270w" target="_blank" rel="noopener" class="btn btn-outline btn-block">
+            📦 Ver instrucciones
+          </a>
+        </div>
+        <div class="download-card">
+          <div class="os-icon">🤖</div>
+          <h3>Android</h3>
+          <p>APK nativo con todas las funciones. Instala directamente en tu dispositivo.</p>
+          <a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank" rel="noopener" class="btn btn-outline btn-block">
+            📱 Descargar APK
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      <section class="scanner-results">
-        <div class="progress-section">
-          <div class="progress-header"><span id="progressLabel">Listo</span><span id="progressStats" class="progress-stats"></span></div>
-          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-          <div class="stats-grid">
-            <div class="stat"><span class="stat-value" id="statScanned">0</span><span class="stat-label">Escaneadas</span></div>
-            <div class="stat"><span class="stat-value" id="statFound">0</span><span class="stat-label">Coincidencias</span></div>
-            <div class="stat"><span class="stat-value" id="statTime">0s</span><span class="stat-label">Tiempo</span></div>
-            <div class="stat"><span class="stat-value" id="statRate">0</span><span class="stat-label">Seeds/s</span></div>
+  <!-- ============================================================
+       MODAL DE AUTENTICACIÓN
+       ============================================================ -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Iniciar sesión</h2>
+        <button class="modal-close" id="modalClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Tabs -->
+        <div class="tabs" id="authTabs">
+          <button class="tab active" data-tab="login">Iniciar sesión</button>
+          <button class="tab" data-tab="signup">Crear cuenta</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="loginForm" class="auth-form">
+          <div class="form-group">
+            <label for="loginEmail">Correo electrónico</label>
+            <input type="email" id="loginEmail" placeholder="tu@email.com" required>
           </div>
-        </div>
-
-        <div class="inspector-section">
-          <h3 style="color:var(--accent);font-size:.98rem;margin-bottom:.7rem">🔬 Inspector rápido</h3>
-          <div class="inspector-row">
-            <input type="text" id="inspectSeed" placeholder="Seed a analizar (ej: 123456)">
-            <button type="button" class="btn btn-primary btn-sm" id="inspectBtn">🔍 Analizar</button>
+          <div class="form-group">
+            <label for="loginPassword">Contraseña</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required>
           </div>
-          <div class="inspector-result" id="inspectResult"><p style="font-style:italic">Introduce una seed para ver biomas y estructuras del Overworld.</p></div>
-        </div>
-
-        <div class="results-section">
-          <div class="results-header">
-            <h3>Resultados</h3>
-            <div class="results-controls">
-              <input type="text" id="filterInput" class="filter-input" placeholder="🔎 Filtrar (Ctrl+K)">
-              <button id="exportBtn" class="btn btn-secondary btn-sm" disabled>📄 CSV</button>
-              <button id="exportJsonBtn" class="btn btn-secondary btn-sm" disabled>📋 JSON</button>
-            </div>
-          </div>
-          <div class="results-table-wrapper">
-            <table class="results-table" id="resultsTable">
-              <thead><tr><th data-sort="seed">Seed</th><th data-sort="biomes">Biomas</th><th data-sort="structures">Estructuras</th><th data-sort="minDistance">Dist. mín.</th></tr></thead>
-              <tbody id="resultsBody"><tr class="empty-row"><td colspan="4">Sin resultados todavía.</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="chart-section">
-          <h3 style="color:var(--accent);font-size:.98rem;margin-bottom:.7rem">📊 Distribución de biomas</h3>
-          <canvas id="biomeChart" width="800" height="80"></canvas>
-        </div>
-      </section>
-    </div>
-  </section>
-</div>
-
-<!-- ============ VISTA: TIENDA ============ -->
-<div class="view" id="view-tienda">
-  <section class="section">
-    <div class="shop-header">
-      <h2 class="section-title" style="margin-bottom:0">🛒 Tienda</h2>
-      <span style="font-size:.85rem;color:var(--text-muted)">Saldo: <strong id="shopBalance" style="color:var(--accent)">—</strong> BSC</span>
-    </div>
-    <div id="shopMessage"></div>
-    <div id="shopGrid" class="shop-grid">
-      <p style="color:var(--text-muted);font-style:italic">Inicia sesión para ver la tienda.</p>
-    </div>
-  </section>
-</div>
-
-<!-- ============ VISTA: CUENTA ============ -->
-<div class="view" id="view-cuenta">
-  <section class="section">
-    <div id="authSection">
-      <h2 class="section-title" style="text-align:center">Mi cuenta</h2>
-      <div class="auth-card">
-        <div id="authMessage"></div>
-        <form id="loginForm">
-          <h2>Iniciar sesión</h2>
-          <div class="form-group"><label>Email</label><input type="email" id="loginEmail" autocomplete="email" required></div>
-          <div class="form-group"><label>Contraseña</label><input type="password" id="loginPass" autocomplete="current-password" required></div>
-          <button type="submit" class="btn btn-primary btn-full">Entrar</button>
-          <p>¿No tienes cuenta? <a href="#" id="showRegister">Regístrate</a></p>
+          <div class="form-error" id="loginError"></div>
+          <button type="submit" class="btn btn-primary btn-block">Entrar</button>
         </form>
-        <form id="registerForm" class="hidden">
-          <h2>Crear cuenta</h2>
-          <div class="form-group"><label>Usuario</label><input type="text" id="regUsername" required minlength="3" maxlength="24"></div>
-          <div class="form-group"><label>Email</label><input type="email" id="regEmail" autocomplete="email" required></div>
-          <div class="form-group"><label>Contraseña (mín. 6)</label><input type="password" id="regPass" autocomplete="new-password" required minlength="6"></div>
-          <button type="submit" class="btn btn-primary btn-full">Crear cuenta</button>
-          <p>¿Ya tienes cuenta? <a href="#" id="showLogin">Inicia sesión</a></p>
+
+        <!-- SIGNUP FORM (PASO 1: DATOS) -->
+        <form id="signupForm" class="auth-form hidden">
+          <div class="form-group">
+            <label for="signupName">Nombre de usuario</label>
+            <input type="text" id="signupName" placeholder="Tu nombre" required>
+          </div>
+          <div class="form-group">
+            <label for="signupEmail">Correo electrónico</label>
+            <input type="email" id="signupEmail" placeholder="tu@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="signupPassword">Contraseña</label>
+            <input type="password" id="signupPassword" placeholder="Mínimo 6 caracteres" required minlength="6">
+            <div class="form-hint">Mínimo 6 caracteres.</div>
+          </div>
+          <div class="form-error" id="signupError"></div>
+          <button type="submit" class="btn btn-primary btn-block">Crear cuenta y enviar código</button>
+        </form>
+
+        <!-- VERIFICATION FORM (PASO 2: CÓDIGO) -->
+        <form id="verifyForm" class="auth-form hidden">
+          <p class="text-center" style="margin-bottom: 12px; font-size: 0.9rem; color: var(--text-muted);">
+            Hemos enviado un código de 6 dígitos a <strong id="verifyEmailDisplay"></strong>
+          </p>
+          <div class="code-inputs">
+            <input type="text" maxlength="1" inputmode="numeric" class="code-digit" required>
+            <input type="text" maxlength="1" inputmode="numeric" class="code-digit" required>
+            <input type="text" maxlength="1" inputmode="numeric" class="code-digit" required>
+            <input type="text" maxlength="1" inputmode="numeric" class="code-digit" required>
+            <input type="text" maxlength="1" inputmode="numeric" class="code-digit" required>
+            <input type="text" maxlength="1" inputmode="numeric" class="code-digit" required>
+          </div>
+          <div class="form-error" id="verifyError"></div>
+          <button type="submit" class="btn btn-primary btn-block">Verificar código</button>
+          <button type="button" class="btn btn-ghost btn-block mt-8" id="resendCodeBtn">Reenviar código</button>
         </form>
       </div>
     </div>
+  </div>
 
-    <div id="dashboardSection" class="hidden">
-      <div class="profile-bar">
-        <div class="profile-info">
-          <div class="avatar" id="avatarInitial">?</div>
-          <div>
-            <div class="profile-name"><span id="userName">—</span><span class="role-badge role-user" id="roleBadge">usuario</span></div>
-            <div style="font-size:.72rem;color:var(--text-muted)" id="userEmail"></div>
+  <!-- ============================================================
+       SECCIÓN DE PERFIL (SE MUESTRA TRAS INICIAR SESIÓN)
+       ============================================================ -->
+  <section id="profileSection" class="hidden">
+    <div class="container">
+      <div class="profile-card">
+        <div class="profile-avatar" id="profileAvatar">?</div>
+        <div class="profile-name" id="profileName">—</div>
+        <div class="profile-email" id="profileEmail">—</div>
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="value" id="profileSeedCount">0</div>
+            <div class="label">Seeds guardadas</div>
+          </div>
+          <div class="profile-stat">
+            <div class="value" id="profileDays">0</div>
+            <div class="label">Días en la comunidad</div>
           </div>
         </div>
-        <button id="logoutBtn" class="btn btn-secondary">Cerrar sesión</button>
-      </div>
-
-      <div class="dashboard-grid">
-        <div class="dash-card">
-          <h3>💰 Mi banco</h3>
-          <div class="balance-display"><span id="balance">0</span> <small>BSC</small></div>
-          <ul class="history-list" id="bankHistory"><li style="color:var(--text-muted);font-style:italic">Sin movimientos</li></ul>
-        </div>
-
-        <div class="dash-card">
-          <h3>🎒 Mi inventario</h3>
-          <div id="inventoryList" class="inventory-list"><p style="color:var(--text-muted);font-style:italic;font-size:.82rem">Aún no has comprado nada</p></div>
-        </div>
-
-        <div class="dash-card">
-          <h3>📝 Enviar reporte</h3>
-          <div id="reportMessage"></div>
-          <form id="reportForm">
-            <div class="form-group">
-              <label>Categoría</label>
-              <select id="reportCategory"><option value="bug">🐛 Bug</option><option value="sugerencia">💡 Sugerencia</option><option value="seed">🌱 Seed problemática</option><option value="otro">📌 Otro</option></select>
-            </div>
-            <div class="form-group"><label>Mensaje</label><textarea id="reportText" rows="4" required minlength="10" maxlength="5000"></textarea></div>
-            <button type="submit" class="btn btn-primary btn-full">Enviar reporte</button>
-          </form>
-        </div>
+        <button class="btn btn-outline btn-block" id="logoutBtn">Cerrar sesión</button>
       </div>
     </div>
   </section>
-</div>
 
-<!-- ============ VISTA: ADMIN ============ -->
-<div class="view" id="view-admin">
-  <section class="section">
-    <h2 class="section-title">👑 Panel de administración</h2>
-    <p class="section-subtitle">Solo visible para administradores.</p>
-
-    <div class="dashboard-grid">
-      <div class="dash-card">
-        <h3>💸 Depositar saldo</h3>
-        <div id="depositMessage"></div>
-        <form id="depositForm">
-          <div class="form-group"><label>Usuario destino</label><input type="text" id="depositUser" required></div>
-          <div class="form-group"><label>Cantidad (BSC)</label><input type="number" id="depositAmount" min="1" max="1000000" step="1" required></div>
-          <button type="submit" class="btn btn-primary btn-full">Depositar</button>
-        </form>
-      </div>
-
-      <div class="dash-card">
-        <h3>📧 Enviar email</h3>
-        <div id="emailMessage"></div>
-        <form id="emailForm">
-          <div class="form-group"><label>Destinatario</label><input type="email" id="emailTo" required></div>
-          <div class="form-group"><label>Asunto</label><input type="text" id="emailSubject" required maxlength="100"></div>
-          <div class="form-group"><label>Mensaje</label><textarea id="emailText" rows="3" required maxlength="5000"></textarea></div>
-          <button type="submit" class="btn btn-primary btn-full">Enviar email</button>
-        </form>
-      </div>
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer>
+    <div class="container">
+      <p>BedrockSeed3D — Proyecto de código abierto. Hecho con ❤️ para la comunidad de Minecraft Bedrock.</p>
+      <p style="margin-top: 8px; font-size: 0.78rem;">
+        <a href="https://github.com/emanuel270/emanuel270w" target="_blank" rel="noopener">Repositorio en GitHub</a>
+      </p>
     </div>
+  </footer>
 
-    <div class="dash-card" style="margin-top:1rem">
-      <h3>🛠️ Gestionar tienda</h3>
-      <div id="adminShopMessage"></div>
-      <div id="adminShopList"></div>
-      <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0">
-      <h4 style="font-size:.9rem;color:var(--accent);margin-bottom:.7rem">➕ Añadir item</h4>
-      <form id="addShopItemForm">
-        <div class="dashboard-grid">
-          <div class="form-group"><label>ID (minúsculas y _)</label><input type="text" id="newItemId" required pattern="[a-z0-9_]+"></div>
-          <div class="form-group"><label>Nombre</label><input type="text" id="newItemName" required></div>
-          <div class="form-group"><label>Descripción</label><input type="text" id="newItemDesc" required></div>
-          <div class="form-group"><label>Icono</label><input type="text" id="newItemIcon" value="🎁" maxlength="4"></div>
-          <div class="form-group"><label>Precio</label><input type="number" id="newItemPrice" min="1" required></div>
-          <div class="form-group"><label>Stock (-1 ilimitado)</label><input type="number" id="newItemStock" value="-1" required></div>
-          <div class="form-group"><label>Categoría</label><select id="newItemCategory"><option value="feature">Feature</option><option value="cosmetic">Cosmético</option><option value="content">Contenido</option><option value="premium">Premium</option></select></div>
-        </div>
-        <button type="submit" class="btn btn-primary btn-full">➕ Añadir item</button>
-      </form>
-    </div>
+  <!-- ============================================================
+       TOAST
+       ============================================================ -->
+  <div class="toast" id="toast">
+    <span id="toastIcon">✓</span>
+    <span id="toastMessage"></span>
+  </div>
 
-    <div class="dash-card" style="margin-top:1rem">
-      <h3>📋 Reportes recibidos</h3>
-      <div id="reportsList" class="reports-list"><p style="color:var(--text-muted);font-style:italic;font-size:.82rem">Cargando…</p></div>
-    </div>
-  </section>
-</div>
+  <!-- ============================================================
+       EMAILJS SDK
+       ============================================================ -->
+  <script type="text/javascript"
+    src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js">
+  </script>
+  <script>
+    // ============================================================
+    // CONFIGURACIÓN DE EMAILJS
+    // ============================================================
+    // ⚠️ REEMPLAZA ESTOS VALORES CON LOS TUYOS
+    // 1. Ve a https://www.emailjs.com/ y crea una cuenta gratis.
+    // 2. Crea un "Email Service" (Gmail, SMTP, etc.) y copia el Service ID.
+    // 3. Crea un "Email Template" con las variables {{to_email}} y {{otp_code}}.
+    // 4. Copia tu Public Key desde Account → General.
+    //
+    // El Service ID que proporcionaste es: service_2pms3i9
+    // Necesitas el Template ID y la Public Key.
 
-<!-- ============ FOOTER ============ -->
-<footer class="footer">
-  <p>BedrockSeed2D · Proyecto de código abierto · <a href="https://github.com/emanuel270/emanuel270w" target="_blank" rel="noopener">emanuel270/emanuel270w</a></p>
-  <p class="footer-small">Web de demostración. Solo Overworld.</p>
-</footer>
+    const EMAILJS_CONFIG = {
+      serviceID: 'service_2pms3i9',       // ← Tu Service ID (ya lo tienes)
+      templateID: 'TU_TEMPLATE_ID',       // ← REEMPLAZA con tu Template ID
+      publicKey: 'TU_PUBLIC_KEY'          // ← REEMPLAZA con tu Public Key
+    };
 
-<div id="toasts" class="toast-container"></div>
+    // Inicializar EmailJS
+    if (typeof emailjs !== 'undefined') {
+      emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+    }
 
-<script>
-(function(){
-  'use strict';
+    // ============================================================
+    // ESTADO GLOBAL
+    // ============================================================
+    const STORAGE_KEYS = {
+      users: 'bedrockseed_users',
+      session: 'bedrockseed_session',
+      pending: 'bedrockseed_pending'
+    };
 
-  /* =========================================================
-     CONFIGURACIÓN — RELLENA ESTOS VALORES
-     ========================================================= */
-  const CONFIG = {
-    supabase: {
-      url: 'https://lihlqxmwglewlokhqmio.supabase.co',
-      anonKey: 'TU_ANON_KEY_AQUI',
-    },
-    emailjs: {
-      publicKey: 'TU_PUBLIC_KEY_EMAILJS',
-      serviceId: 'service_2pms3i9',
-      templateId: 'TU_TEMPLATE_ID',
-    },
-    reportBucket: 'reportes',
-  };
+    let currentUser = null;
+    let pendingSignup = null; // { name, email, password, code }
 
-  const sb = window.supabase.createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
-  if (window.emailjs) emailjs.init({ publicKey: CONFIG.emailjs.publicKey });
+    // ============================================================
+    // UTILIDADES
+    // ============================================================
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
 
-  const $ = s => document.querySelector(s);
-  const $$ = s => [...document.querySelectorAll(s)];
+    function showToast(message, type = 'success') {
+      const toast = $('#toast');
+      const icon = $('#toastIcon');
+      const msg = $('#toastMessage');
+      msg.textContent = message;
+      icon.textContent = type === 'success' ? '✓' : '✕';
+      toast.className = `toast ${type} show`;
+      clearTimeout(toast._timeout);
+      toast._timeout = setTimeout(() => toast.classList.remove('show'), 3500);
+    }
 
-  /* =========================================================
-     TOAST
-     ========================================================= */
-  function toast(msg, type = 'info') {
-    const el = document.createElement('div');
-    el.className = `toast toast-${type}`;
-    const icons = { info:'💡', ok:'✅', error:'⚠️', warn:'⚡' };
-    el.innerHTML = `<span>${icons[type]||'💡'}</span><span>${msg}</span>`;
-    $('#toasts').appendChild(el);
-    requestAnimationFrame(() => el.classList.add('show'));
-    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, 3000);
-  }
-  function msgInline(el, text, type) {
-    el.innerHTML = `<div class="message ${type||''}">${text}</div>`;
-    setTimeout(() => el.innerHTML = '', 5000);
-  }
+    function generateCode() {
+      return Math.floor(100000 + Math.random() * 900000).toString();
+    }
 
-  /* =========================================================
-     TEMA
-     ========================================================= */
-  function applyTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    $('#themeToggle').textContent = t === 'dark' ? '🌙' : '☀️';
-    try { localStorage.setItem('bs2d-theme', t); } catch {}
-    document.dispatchEvent(new CustomEvent('bs2d:themechange'));
-  }
-  try {
-    const saved = localStorage.getItem('bs2d-theme');
-    if (saved) applyTheme(saved);
-    else applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-  } catch { applyTheme('dark'); }
-  $('#themeToggle').addEventListener('click', () => {
-    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-  });
+    function saveUsers(users) {
+      localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+    }
 
-  /* =========================================================
-     NAVEGACIÓN POR VISTAS
-     ========================================================= */
-  window.showView = function(view) {
-    $$('.view').forEach(v => v.classList.remove('active'));
-    $('#view-' + view).classList.add('active');
-    $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    // Lazy load
-    if (view === 'tienda') loadShop();
-    if (view === 'cuenta' && auth.currentUser) loadDashboard();
-    if (view === 'admin' && auth.currentUser && auth.currentUser.role === 'admin') loadAdminAll();
-  };
-  $$('.nav-btn').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || '[]');
+    }
 
-  /* =========================================================
-     ATAJOS DE TECLADO
-     ========================================================= */
-  document.addEventListener('keydown', e => {
-    const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 't') {
+    function saveSession(session) {
+      if (session) {
+        localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.session);
+      }
+    }
+
+    function getSession() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.session) || 'null');
+    }
+
+    // ============================================================
+    // NAVEGACIÓN Y UI
+    // ============================================================
+    function updateNav() {
+      const navAuth = $('#navAuth');
+      if (currentUser) {
+        navAuth.innerHTML = `
+          <a href="#profileSection" class="btn btn-ghost btn-sm">👤 ${currentUser.name}</a>
+          <button class="btn btn-outline btn-sm" id="navLogoutBtn">Salir</button>
+        `;
+        $('#navLogoutBtn')?.addEventListener('click', logout);
+        // Mostrar sección de perfil
+        $('#profileSection').classList.remove('hidden');
+        renderProfile();
+      } else {
+        navAuth.innerHTML = `
+          <button class="btn btn-ghost btn-sm" id="navLoginBtn">Iniciar sesión</button>
+          <button class="btn btn-primary btn-sm" id="navSignupBtn">Crear cuenta</button>
+        `;
+        $('#navLoginBtn')?.addEventListener('click', () => openModal('login'));
+        $('#navSignupBtn')?.addEventListener('click', () => openModal('signup'));
+        $('#profileSection').classList.add('hidden');
+      }
+    }
+
+    function renderProfile() {
+      if (!currentUser) return;
+      $('#profileName').textContent = currentUser.name;
+      $('#profileEmail').textContent = currentUser.email;
+      $('#profileAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+      $('#profileSeedCount').textContent = currentUser.seedCount || 0;
+      const days = Math.floor((Date.now() - (currentUser.createdAt || Date.now())) / 86400000);
+      $('#profileDays').textContent = days;
+    }
+
+    // ============================================================
+    // MODAL DE AUTENTICACIÓN
+    // ============================================================
+    function openModal(tab = 'login') {
+      const modal = $('#authModal');
+      modal.classList.add('active');
+      switchTab(tab);
+      clearForms();
+    }
+
+    function closeModal() {
+      $('#authModal').classList.remove('active');
+      clearForms();
+    }
+
+    function switchTab(tab) {
+      $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+      $('#loginForm').classList.toggle('hidden', tab !== 'login');
+      $('#signupForm').classList.toggle('hidden', tab !== 'signup');
+      $('#verifyForm').classList.add('hidden');
+      $('#modalTitle').textContent = tab === 'login' ? 'Iniciar sesión' : 'Crear cuenta';
+    }
+
+    function clearForms() {
+      $('#loginForm')?.reset();
+      $('#signupForm')?.reset();
+      $('#verifyForm')?.reset();
+      $$('.form-error').forEach(el => el.classList.remove('visible'));
+      $$('.code-digit').forEach(i => i.value = '');
+    }
+
+    // ============================================================
+    // FLUJO DE AUTENTICACIÓN
+    // ============================================================
+
+    // --- LOGIN ---
+    $('#loginForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    } else if (mod && e.key.toLowerCase() === 'k') {
+      const email = $('#loginEmail').value.trim().toLowerCase();
+      const password = $('#loginPassword').value;
+      const errorEl = $('#loginError');
+
+      errorEl.classList.remove('visible');
+      errorEl.textContent = '';
+
+      const users = getUsers();
+      const user = users.find(u => u.email === email);
+
+      if (!user) {
+        errorEl.textContent = 'No existe ninguna cuenta con ese correo.';
+        errorEl.classList.add('visible');
+        return;
+      }
+
+      if (user.password !== password) {
+        errorEl.textContent = 'Contraseña incorrecta.';
+        errorEl.classList.add('visible');
+        return;
+      }
+
+      // Iniciar sesión
+      currentUser = user;
+      saveSession({ email: user.email });
+      closeModal();
+      updateNav();
+      showToast(`¡Bienvenido de nuevo, ${user.name}!`);
+    });
+
+    // --- SIGNUP (PASO 1) ---
+    $('#signupForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = $('#filterInput'); if (f && f.offsetParent) { f.focus(); f.select(); }
-    } else if (e.key === 'Escape') {
-      const c = $('#cancelBtn'); if (c && !c.disabled) c.click();
-    }
-  });
+      const name = $('#signupName').value.trim();
+      const email = $('#signupEmail').value.trim().toLowerCase();
+      const password = $('#signupPassword').value;
+      const errorEl = $('#signupError');
 
-  /* =========================================================
-     GITHUB API — CHANGELOG
-     ========================================================= */
-  (async function loadChangelog() {
-    try {
-      const res = await fetch('https://api.github.com/repos/emanuel270/emanuel270w/releases?per_page=10');
-      if (!res.ok) throw new Error();
-      const rels = await res.json();
-      if (!Array.isArray(rels) || !rels.length) { $('#changelogList').innerHTML = '<div class="changelog-empty">Sin releases.</div>'; return; }
-      $('#changelogList').innerHTML = rels.map(r => {
-        const date = r.published_at ? new Date(r.published_at).toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' }) : '—';
-        const body = (r.body || '').trim() || 'Sin notas.';
-        return `<div class="release"><div class="release-header"><span class="release-tag">${r.tag_name||r.name||'v?'}</span><span class="release-date">${date}</span></div><div style="font-weight:700;margin-bottom:.3rem">${r.name||''}</div><div class="release-body">${body.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></div>`;
-      }).join('');
-    } catch { $('#changelogList').innerHTML = '<div class="changelog-empty">No se pudo cargar. <a href="https://github.com/emanuel270/emanuel270w/releases" target="_blank">Ver en GitHub</a></div>'; }
-  })();
+      errorEl.classList.remove('visible');
+      errorEl.textContent = '';
 
-  /* =========================================================
-     TERMINAL HERO
-     ========================================================= */
-  (function terminal() {
-    const body = $('#terminalBody'); if (!body) return;
-    const lines = [
-      '<span class="t-prompt">$</span> <span class="t-cmd">bedrockseed2d scan --dimension overworld --start 0 --count 5000</span>',
-      '',
-      '<span class="t-muted">  [1/5000] seed 0 ... sin coincidencias</span>',
-      '<span class="t-hit">  [+] seed 342 | plains,forest | village @ (312,-84) dist 323</span>',
-      '<span class="t-hit">  [+] seed 891 | plains,forest | village @ (-120,445) dist 461</span>',
-      '<span class="t-muted">  [500/5000] ...</span>',
-      '<span class="t-ok">  [5000/5000] hecho.</span>',
-      '<span class="t-ok">  Total: 4 coincidencias en 1.8s · solo Overworld</span>',
-    ];
-    let started = false;
-    function type() {
-      if (started) return; started = true;
-      lines.forEach((l, i) => setTimeout(() => {
-        const d = document.createElement('div');
-        d.className = 't-line'; d.innerHTML = l || '&nbsp;';
-        body.appendChild(d);
-      }, i * 180));
-    }
-    if ('IntersectionObserver' in window) {
-      const obs = new IntersectionObserver(es => { if (es[0].isIntersecting) { type(); obs.disconnect(); } });
-      obs.observe(body);
-    } else type();
-  })();
-
-  /* =========================================================
-     ESCÁNER (análisis determinista)
-     ========================================================= */
-  const BIOME_NAMES = { plains:'Llanura', forest:'Bosque', desert:'Desierto', snow:'Nieve', taiga:'Taiga', jungle:'Jungla', ocean:'Océano' };
-  const STRUCTURE_NAMES = { village:'Aldea', temple:'Templo', stronghold:'Fortaleza', mansion:'Mansión', monument:'Monumento', ancient_city:'Ciudad antigua', outpost:'Puesto saqueadores', shipwreck:'Naufragio', ruin_portal:'Portal en ruinas', witch_hut:'Cabaña bruja' };
-  const STRUCTURE_PROB = { village:.55, temple:.30, stronghold:.12, mansion:.15, monument:.22, ancient_city:.08, outpost:.25, shipwreck:.40, ruin_portal:.35, witch_hut:.20 };
-
-  function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function mulberry32(seed) { return function () { let t = (seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function sampleBiomes(hash) {
-    const rand = mulberry32(hash), present = new Set(), clusters = 6 + Math.floor(rand() * 10);
-    const pool = ['plains','forest','desert','snow','taiga','jungle','ocean'];
-    for (let i = 0; i < clusters; i++) {
-      const r = rand(); let p;
-      if (r < .28) p = 'plains'; else if (r < .48) p = 'forest'; else if (r < .62) p = 'desert';
-      else if (r < .74) p = 'snow'; else if (r < .84) p = 'taiga'; else if (r < .92) p = 'jungle'; else p = 'ocean';
-      present.add(p);
-      if (rand() < .5) present.add(pool[Math.floor(rand() * pool.length)]);
-    }
-    return present;
-  }
-  function analyzeSeed(seedStr, biomesF, structF, radius) {
-    const hash = hashSeed(seedStr), bp = sampleBiomes(hash);
-    const bm = biomesF.length === 0 || biomesF.every(b => bp.has(b));
-    const rs = mulberry32(hash ^ 0x9e3779b9), structs = [];
-    for (const t of structF) {
-      if (rs() < (STRUCTURE_PROB[t] ?? .2)) {
-        const a = rs() * Math.PI * 2, d = Math.sqrt(rs()) * radius;
-        structs.push({ type:t, x:Math.round(Math.cos(a)*d), z:Math.round(Math.sin(a)*d), distance:Math.round(d) });
+      // Validaciones básicas
+      if (name.length < 2) {
+        errorEl.textContent = 'El nombre debe tener al menos 2 caracteres.';
+        errorEl.classList.add('visible');
+        return;
       }
-    }
-    const sm = structF.length === 0 || structF.every(s => structs.some(st => st.type === s));
-    const md = structs.length ? Math.min(...structs.map(s => s.distance)) : null;
-    return { seed:seedStr, biomes:[...bp], structures:structs, match:bm && sm, minDistance:md };
-  }
-  function analyzeFull(seedStr, radius) {
-    const hash = hashSeed(seedStr), bp = sampleBiomes(hash);
-    const rs = mulberry32(hash ^ 0x9e3779b9), structs = [];
-    for (const t of Object.keys(STRUCTURE_PROB)) {
-      if (rs() < STRUCTURE_PROB[t]) {
-        const a = rs() * Math.PI * 2, d = Math.sqrt(rs()) * radius;
-        structs.push({ type:t, x:Math.round(Math.cos(a)*d), z:Math.round(Math.sin(a)*d), distance:Math.round(d) });
+      if (password.length < 6) {
+        errorEl.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+        errorEl.classList.add('visible');
+        return;
       }
-    }
-    const md = structs.length ? Math.min(...structs.map(s => s.distance)) : null;
-    return { seed:seedStr, biomes:[...bp], structures:structs, minDistance:md };
-  }
 
-  const sc = { running:false, cancelled:false, results:[], sortKey:'minDistance', sortDir:'asc', filter:'' };
-  const scDom = {
-    startSeed:$('#startSeed'), seedCount:$('#seedCount'), radius:$('#radius'), maxResults:$('#maxResults'),
-    scanBtn:$('#scanBtn'), cancelBtn:$('#cancelBtn'), resetBtn:$('#resetBtn'), shareBtn:$('#shareBtn'),
-    exportBtn:$('#exportBtn'), exportJsonBtn:$('#exportJsonBtn'), filterInput:$('#filterInput'),
-    progressLabel:$('#progressLabel'), progressStats:$('#progressStats'), progressFill:$('#progressFill'),
-    statScanned:$('#statScanned'), statFound:$('#statFound'), statTime:$('#statTime'), statRate:$('#statRate'),
-    resultsBody:$('#resultsBody'), biomeChart:$('#biomeChart'),
-    inspectSeed:$('#inspectSeed'), inspectBtn:$('#inspectBtn'), inspectResult:$('#inspectResult'),
-    presetButtons:$('#presetButtons'),
-  };
-
-  // Steppers
-  $$('.num-stepper').forEach(b => b.addEventListener('click', () => {
-    const inp = $('#' + b.dataset.target), step = parseInt(b.dataset.step, 10) || 1;
-    let v = parseInt(inp.value, 10) || 0;
-    const min = parseInt(inp.min, 10) || 0, max = parseInt(inp.max, 10) || Infinity;
-    v = b.dataset.mode === 'inc' ? Math.min(max, v + step) : Math.max(min, v - step);
-    inp.value = v;
-  }));
-  $$('.chip').forEach(c => c.addEventListener('click', () => c.classList.toggle('active')));
-
-  // Presets
-  const PRESETS = {
-    speedrun: { biomes:[], structures:['village','stronghold'], radius:800, seedCount:3000, label:'🏃 Speedrun' },
-    ocean: { biomes:['ocean'], structures:['monument','shipwreck'], radius:1500, seedCount:3000, label:'🌊 Océano' },
-    survival: { biomes:['plains','forest'], structures:['village'], radius:1000, seedCount:3000, label:'🌱 Supervivencia' },
-  };
-  scDom.presetButtons.innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="preset" data-preset="${k}">${p.label}</button>`).join('');
-  $$('.preset').forEach(b => b.addEventListener('click', () => {
-    const p = PRESETS[b.dataset.preset];
-    $$('.chip-group[data-group="biomes"] .chip').forEach(c => c.classList.toggle('active', p.biomes.includes(c.dataset.value)));
-    $$('.chip-group[data-group="structures"] .chip').forEach(c => c.classList.toggle('active', p.structures.includes(c.dataset.value)));
-    scDom.radius.value = p.radius; scDom.seedCount.value = p.seedCount;
-    toast('Preset aplicado: ' + p.label, 'ok');
-  }));
-
-  function readChips(g) { return $$(`.chip-group[data-group="${g}"] .chip.active`).map(el => el.dataset.value); }
-  function readConfig() {
-    let startSeed; try { startSeed = BigInt(scDom.startSeed.value.trim() || '0'); } catch { return { valid:false, error:'Seed inválida' }; }
-    const count = parseInt(scDom.seedCount.value, 10); if (!count || count < 1 || count > 200000) return { valid:false, error:'Cantidad inválida' };
-    const radius = parseInt(scDom.radius.value, 10); if (!radius || radius < 100) return { valid:false, error:'Radio inválido' };
-    const maxResults = parseInt(scDom.maxResults.value, 10); if (!maxResults || maxResults < 1) return { valid:false, error:'Máx. inválido' };
-    const biomes = readChips('biomes'), structures = readChips('structures');
-    if (!biomes.length && !structures.length) return { valid:false, error:'Selecciona bioma o estructura' };
-    return { valid:true, startSeed, count, radius, maxResults, biomes, structures };
-  }
-
-  function setProgress(processed, total, found, ms) {
-    scDom.progressFill.style.width = (total > 0 ? (processed/total)*100 : 0).toFixed(2) + '%';
-    scDom.progressLabel.textContent = `Escaneando ${processed.toLocaleString()} / ${total.toLocaleString()}…`;
-    const rate = ms > 0 ? processed/(ms/1000) : 0;
-    const eta = rate > 0 ? (total - processed)/rate : 0;
-    scDom.progressStats.textContent = `Hits: ${found} · ETA: ${eta > 0 ? eta.toFixed(1)+'s' : '—'}`;
-    scDom.statScanned.textContent = processed.toLocaleString();
-    scDom.statFound.textContent = found.toLocaleString();
-    scDom.statTime.textContent = (ms/1000).toFixed(2)+'s';
-    scDom.statRate.textContent = Math.round(rate).toLocaleString();
-  }
-  function resetProgress() {
-    scDom.progressFill.style.width = '0%';
-    scDom.progressLabel.textContent = 'Listo';
-    scDom.progressStats.textContent = '';
-    scDom.statScanned.textContent = '0'; scDom.statFound.textContent = '0';
-    scDom.statTime.textContent = '0s'; scDom.statRate.textContent = '0';
-  }
-
-  function sortResults(r, key, dir) {
-    const s = [...r];
-    s.sort((a, b) => {
-      let av, bv;
-      if (key === 'seed') { av = BigInt(a.seed); bv = BigInt(b.seed); return dir==='asc' ? (av<bv?-1:av>bv?1:0) : (av>bv?-1:av<bv?1:0); }
-      if (key === 'biomes') { av = a.biomes.length; bv = b.biomes.length; }
-      else if (key === 'structures') { av = a.structures.length; bv = b.structures.length; }
-      else { av = a.minDistance ?? Infinity; bv = b.minDistance ?? Infinity; }
-      return av < bv ? (dir==='asc'?-1:1) : av > bv ? (dir==='asc'?1:-1) : 0;
-    });
-    return s;
-  }
-  function distClass(d) { return d == null ? 'distance-far' : d <= 500 ? 'distance-good' : d <= 1500 ? 'distance-mid' : 'distance-far'; }
-  function renderResults(r) {
-    const sorted = sortResults(r, sc.sortKey, sc.sortDir);
-    const filtered = sc.filter ? sorted.filter(x => x.seed.includes(sc.filter)) : sorted;
-    const has = sc.results.length > 0;
-    scDom.exportBtn.disabled = !has; scDom.exportJsonBtn.disabled = !has;
-    if (!filtered.length) {
-      scDom.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="4">${sc.filter ? 'Sin resultados para el filtro.' : has ? 'Sin coincidencias. Prueba ampliar radio.' : 'Sin resultados. Pulsa "Iniciar escaneo".'}</td></tr>`;
-      return;
-    }
-    scDom.resultsBody.innerHTML = filtered.map(x => {
-      const bh = x.biomes.map(b => `<span class="tag tag-${b}">${BIOME_NAMES[b]||b}</span>`).join('');
-      const sh = x.structures.map(s => `<span class="tag tag-${s.type}">${STRUCTURE_NAMES[s.type]} (${s.x},${s.z})</span>`).join('');
-      const dist = x.minDistance != null ? `<span class="${distClass(x.minDistance)}">${x.minDistance}b</span>` : '—';
-      return `<tr><td class="seed-cell">${x.seed}<button class="copy-btn" data-seed="${x.seed}">📋</button></td><td>${bh||'—'}</td><td>${sh||'—'}</td><td>${dist}</td></tr>`;
-    }).join('');
-    $$('.copy-btn', scDom.resultsBody).forEach(b => b.addEventListener('click', () => {
-      navigator.clipboard?.writeText(b.dataset.seed).then(() => { b.textContent='✅'; toast(`Seed ${b.dataset.seed} copiada`,'ok'); setTimeout(()=>b.textContent='📋',1200); });
-    }));
-  }
-  function renderChart() {
-    const c = scDom.biomeChart; if (!c) return;
-    const counts = {};
-    for (const r of sc.results) for (const b of r.biomes) counts[b] = (counts[b]||0)+1;
-    const entries = Object.entries(counts).sort((a,b) => b[1]-a[1]);
-    const barH = 26, gap = 6, padT = 8, padB = 8;
-    c.width = 800; c.height = Math.max(80, padT + (entries.length||1)*(barH+gap) + padB);
-    const ctx = c.getContext('2d'), w = c.width, h = c.height;
-    ctx.clearRect(0,0,w,h);
-    const comp = getComputedStyle(document.documentElement);
-    const tc = comp.getPropertyValue('--text').trim(), mc = comp.getPropertyValue('--text-muted').trim();
-    if (!entries.length) {
-      ctx.fillStyle = mc; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('Sin datos. Ejecuta un escaneo.', w/2, h/2);
-      return;
-    }
-    const maxV = Math.max(...entries.map(e => e[1])), total = entries.reduce((s,e)=>s+e[1],0);
-    const padL = 100, padR = 80, availW = w - padL - padR;
-    entries.forEach(([b, n], i) => {
-      const y = padT + i*(barH+gap);
-      ctx.fillStyle = tc; ctx.font = '12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillText(BIOME_NAMES[b]||b, padL-8, y+barH/2);
-      const bw = Math.max(2, (n/maxV)*availW);
-      ctx.fillStyle = comp.getPropertyValue('--'+b).trim() || '#7cb342';
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(padL, y, bw, barH, 4) : ctx.rect(padL, y, bw, barH);
-      ctx.fill();
-      ctx.fillStyle = mc; ctx.textAlign = 'left';
-      ctx.fillText(`${n} (${Math.round(n/total*100)}%)`, padL+bw+8, y+barH/2);
-    });
-  }
-
-  async function runScan() {
-    if (sc.running) return;
-    const config = readConfig();
-    if (!config.valid) { toast(config.error, 'error'); return; }
-    sc.running = true; sc.cancelled = false; sc.results = [];
-    scDom.scanBtn.disabled = true; scDom.cancelBtn.disabled = false;
-    scDom.exportBtn.disabled = true; scDom.exportJsonBtn.disabled = true;
-    scDom.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="4">Escaneando…</td></tr>`;
-    resetProgress(); renderChart();
-    const start = performance.now();
-    let processed = 0, lastUpdate = performance.now();
-    while (processed < config.count && !sc.cancelled) {
-      const toP = Math.min(250, config.count - processed);
-      for (let i = 0; i < toP; i++) {
-        const s = (config.startSeed + BigInt(processed+i)).toString();
-        const a = analyzeSeed(s, config.biomes, config.structures, config.radius);
-        if (a.match) { sc.results.push(a); if (sc.results.length >= config.maxResults) break; }
+      const users = getUsers();
+      if (users.some(u => u.email === email)) {
+        errorEl.textContent = 'Ya existe una cuenta con ese correo.';
+        errorEl.classList.add('visible');
+        return;
       }
-      processed += toP;
-      const now = performance.now();
-      if (now - lastUpdate > 80) { setProgress(processed, config.count, sc.results.length, now-start); lastUpdate = now; }
-      await new Promise(r => setTimeout(r, 0));
-      if (sc.results.length >= config.maxResults) break;
-    }
-    setProgress(processed, config.count, sc.results.length, performance.now()-start);
-    renderResults(sc.results); renderChart();
-    toast(sc.cancelled ? `Cancelado (${sc.results.length})` : `Completado: ${sc.results.length} coincidencias`, 'ok');
-    sc.running = false; scDom.scanBtn.disabled = false; scDom.cancelBtn.disabled = true;
-  }
 
-  scDom.scanBtn.addEventListener('click', runScan);
-  scDom.cancelBtn.addEventListener('click', () => { if (sc.running) sc.cancelled = true; });
-  scDom.resetBtn.addEventListener('click', () => {
-    scDom.startSeed.value='0'; scDom.seedCount.value='5000'; scDom.radius.value='2000'; scDom.maxResults.value='50';
-    $$('.chip').forEach(c=>c.classList.remove('active'));
-    sc.results=[]; sc.filter=''; scDom.filterInput.value='';
-    scDom.resultsBody.innerHTML=`<tr class="empty-row"><td colspan="4">Sin resultados.</td></tr>`;
-    scDom.exportBtn.disabled=true; scDom.exportJsonBtn.disabled=true;
-    resetProgress(); renderChart(); toast('Reiniciado', 'ok');
-  });
-  scDom.shareBtn.addEventListener('click', () => {
-    const p = new URLSearchParams();
-    p.set('s', scDom.startSeed.value.trim()||'0'); p.set('c', scDom.seedCount.value);
-    p.set('r', scDom.radius.value); p.set('m', scDom.maxResults.value);
-    const bs = readChips('biomes'), ts = readChips('structures');
-    if (bs.length) p.set('b', bs.join(',')); if (ts.length) p.set('t', ts.join(','));
-    const url = location.href.split('?')[0] + '?' + p.toString();
-    navigator.clipboard?.writeText(url).then(()=>toast('URL copiada','ok')).catch(()=>prompt('Copia:', url));
-  });
-  scDom.filterInput.addEventListener('input', e => { sc.filter = e.target.value.trim(); renderResults(sc.results); });
-  $$('.results-table th[data-sort]').forEach(th => th.addEventListener('click', () => {
-    if (sc.sortKey === th.dataset.sort) sc.sortDir = sc.sortDir === 'asc' ? 'desc' : 'asc';
-    else { sc.sortKey = th.dataset.sort; sc.sortDir = 'asc'; }
-    renderResults(sc.results);
-  }));
-  scDom.inspectBtn.addEventListener('click', () => {
-    const s = scDom.inspectSeed.value.trim(); if (!s) return toast('Introduce una seed','error');
-    const r = analyzeFull(s, parseInt(scDom.radius.value,10)||2000);
-    const bh = r.biomes.map(b=>`<span class="tag tag-${b}">${BIOME_NAMES[b]||b}</span>`).join('');
-    const sh = r.structures.length ? r.structures.map(st=>`<span class="tag tag-${st.type}">${STRUCTURE_NAMES[st.type]} (${st.x},${st.z})·${st.distance}b</span>`).join('') : '<em>Ninguna</em>';
-    scDom.inspectResult.innerHTML = `<div><strong>Seed:</strong> <span class="seed-cell">${r.seed}</span></div><div style="margin-top:.4rem"><strong>Biomas (${r.biomes.length}):</strong> ${bh||'—'}</div><div style="margin-top:.4rem"><strong>Estructuras (${r.structures.length}):</strong> ${sh}</div>`;
-  });
-  scDom.inspectSeed.addEventListener('keydown', e => { if (e.key === 'Enter') scDom.inspectBtn.click(); });
+      // Generar código y enviar por EmailJS
+      const code = generateCode();
+      pendingSignup = { name, email, password, code };
 
-  function escapeCsv(v){ const s=String(v); return s.includes(',')||s.includes('"')||s.includes('\n') ? '"'+s.replace(/"/g,'""')+'"' : s; }
-  function getExportData() { const s = sortResults(sc.results, sc.sortKey, sc.sortDir); return sc.filter ? s.filter(r=>r.seed.includes(sc.filter)) : s; }
-  scDom.exportBtn.addEventListener('click', () => {
-    const d = getExportData(); if (!d.length) return toast('Sin datos','warn');
-    const rows = [['seed','biomas_overworld','estructuras_overworld','distancia_minima'].join(',')];
-    for (const r of d) rows.push([escapeCsv(r.seed), escapeCsv(r.biomes.join(';')), escapeCsv(r.structures.map(s=>`${s.type}@${s.x},${s.z}`).join(';')), r.minDistance??''].join(','));
-    const b = new Blob([rows.join('\r\n')], { type:'text/csv;charset=utf-8;' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `bedrock-overworld-${Date.now()}.csv`;
-    a.click(); URL.revokeObjectURL(a.href); toast(`CSV (${d.length} filas)`, 'ok');
-  });
-  scDom.exportJsonBtn.addEventListener('click', () => {
-    const d = getExportData(); if (!d.length) return toast('Sin datos','warn');
-    const payload = { generatedAt: new Date().toISOString(), dimension:'overworld', results: d };
-    const b = new Blob([JSON.stringify(payload,null,2)], { type:'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `bedrock-overworld-${Date.now()}.json`;
-    a.click(); URL.revokeObjectURL(a.href); toast(`JSON (${d.length} seeds)`, 'ok');
-  });
-
-  // URL sync del scanner
-  (function loadFromURL() {
-    if (!location.search) return;
-    const p = new URLSearchParams(location.search);
-    if (p.has('s')) scDom.startSeed.value = p.get('s');
-    if (p.has('c')) scDom.seedCount.value = p.get('c');
-    if (p.has('r')) scDom.radius.value = p.get('r');
-    if (p.has('m')) scDom.maxResults.value = p.get('m');
-    if (p.has('b')) { const bs = p.get('b').split(',').filter(Boolean); $$('.chip-group[data-group="biomes"] .chip').forEach(c => c.classList.toggle('active', bs.includes(c.dataset.value))); }
-    if (p.has('t')) { const ts = p.get('t').split(',').filter(Boolean); $$('.chip-group[data-group="structures"] .chip').forEach(c => c.classList.toggle('active', ts.includes(c.dataset.value))); }
-    showView('escaner');
-  })();
-
-  document.addEventListener('bs2d:themechange', renderChart);
-
-  /* =========================================================
-     AUTH + CUENTA
-     ========================================================= */
-  const auth = { currentUser: null, profile: null };
-
-  function updateAdminButton() {
-    const isAdmin = auth.profile?.role === 'admin';
-    $('#adminBtn').classList.toggle('hidden', !isAdmin);
-  }
-
-  async function loadProfile() {
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) { auth.currentUser = null; auth.profile = null; updateAdminButton(); return false; }
-    const { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
-    auth.currentUser = user;
-    auth.profile = profile;
-    updateAdminButton();
-    return true;
-  }
-
-  $('#showRegister').addEventListener('click', e => { e.preventDefault(); $('#loginForm').classList.add('hidden'); $('#registerForm').classList.remove('hidden'); });
-  $('#showLogin').addEventListener('click', e => { e.preventDefault(); $('#registerForm').classList.add('hidden'); $('#loginForm').classList.remove('hidden'); });
-
-  $('#loginForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const { error } = await sb.auth.signInWithPassword({ email: $('#loginEmail').value.trim(), password: $('#loginPass').value });
-    if (error) return msgInline($('#authMessage'), error.message, 'error');
-    await loadProfile();
-    loadDashboard();
-    toast('Sesión iniciada', 'ok');
-  });
-
-  $('#registerForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const username = $('#regUsername').value.trim();
-    const email = $('#regEmail').value.trim();
-    const password = $('#regPass').value;
-    if (!/^[a-zA-Z0-9_-]+$/.test(username)) return msgInline($('#authMessage'), 'Usuario: solo letras, números, _ y -', 'error');
-    const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) return msgInline($('#authMessage'), error.message, 'error');
-    if (data.user) {
-      const { error: pe } = await sb.from('profiles').insert({ id: data.user.id, username, role: 'user', balance: 0 });
-      if (pe) return msgInline($('#authMessage'), 'Error al crear perfil: ' + pe.message, 'error');
-      msgInline($('#authMessage'), '✅ Cuenta creada. Revisa tu email si es necesario.', 'success');
-    }
-  });
-
-  $('#logoutBtn').addEventListener('click', async () => {
-    await sb.auth.signOut();
-    auth.currentUser = null; auth.profile = null;
-    $('#authSection').classList.remove('hidden');
-    $('#dashboardSection').classList.add('hidden');
-    updateAdminButton();
-    toast('Sesión cerrada', 'ok');
-  });
-
-  async function loadDashboard() {
-    if (!auth.profile) await loadProfile();
-    if (!auth.profile) return;
-    $('#authSection').classList.add('hidden');
-    $('#dashboardSection').classList.remove('hidden');
-    $('#userName').textContent = auth.profile.username;
-    $('#userEmail').textContent = auth.currentUser.email || '';
-    $('#avatarInitial').textContent = auth.profile.username[0].toUpperCase();
-    const badge = $('#roleBadge');
-    badge.textContent = auth.profile.role === 'admin' ? '👑 admin' : 'usuario';
-    badge.className = 'role-badge ' + (auth.profile.role === 'admin' ? 'role-admin' : 'role-user');
-    $('#balance').textContent = Number(auth.profile.balance || 0).toLocaleString();
-    loadHistory(); loadInventory();
-  }
-
-  async function loadHistory() {
-    const { data: hist } = await sb.from('bank_history').select('*').eq('user_id', auth.currentUser.id).order('created_at', { ascending: false }).limit(30);
-    const list = $('#bankHistory');
-    if (!hist || !hist.length) { list.innerHTML = '<li style="color:var(--text-muted);font-style:italic">Sin movimientos</li>'; return; }
-    list.innerHTML = hist.map(h => {
-      const d = new Date(h.created_at);
-      const ds = d.toLocaleDateString('es-ES', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
-      const sign = h.amount >= 0 ? '+' : '';
-      const cls = h.amount >= 0 ? 'amount-pos' : 'amount-neg';
-      const label = h.type === 'purchase' ? `Compra: ${h.item || ''}` : h.type;
-      return `<li><span>${label}</span><span style="text-align:right"><span class="${cls}">${sign}${h.amount}</span><span class="date">${ds}</span></span></li>`;
-    }).join('');
-  }
-
-  async function loadInventory() {
-    const { data: items } = await sb.from('inventory').select('*, shop_items(name, icon)').eq('user_id', auth.currentUser.id);
-    const list = $('#inventoryList');
-    if (!items || !items.length) { list.innerHTML = '<p style="color:var(--text-muted);font-style:italic;font-size:.82rem">Aún no has comprado nada</p>'; return; }
-    list.innerHTML = items.map(it => {
-      const d = new Date(it.purchased_at);
-      return `<div class="inventory-item"><span class="inventory-icon">${it.shop_items?.icon || '🎁'}</span><div><div class="inventory-name">${it.shop_items?.name || it.item_id}</div><div class="inventory-date">${d.toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' })}</div></div></div>`;
-    }).join('');
-  }
-
-  /* =========================================================
-     REPORTES
-     ========================================================= */
-  $('#reportForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (!auth.currentUser) return toast('Inicia sesión primero', 'error');
-    const category = $('#reportCategory').value;
-    const message = $('#reportText').value.trim();
-    if (message.length < 10) return msgInline($('#reportMessage'), 'Mensaje muy corto', 'error');
-    const fileName = `${Date.now()}-${auth.currentUser.id.slice(0,8)}-${category}.txt`;
-    const content = `Usuario: ${auth.currentUser.email}\nCategoría: ${category}\nFecha: ${new Date().toISOString()}\n\n---\n\n${message}`;
-    const { error: se } = await sb.storage.from(CONFIG.reportBucket).upload(fileName, new Blob([content], { type:'text/plain' }), { upsert: true });
-    if (se) return msgInline($('#reportMessage'), 'Error al subir: ' + se.message, 'error');
-    const { error: de } = await sb.from('reports').insert({ user_id: auth.currentUser.id, category, file_path: fileName });
-    if (de) return msgInline($('#reportMessage'), 'Error al guardar: ' + de.message, 'error');
-    msgInline($('#reportMessage'), '✅ Reporte enviado', 'success');
-    $('#reportText').value = '';
-  });
-
-  /* =========================================================
-     TIENDA
-     ========================================================= */
-  async function loadShop() {
-    const shopGrid = $('#shopGrid');
-    if (!auth.currentUser) await loadProfile();
-    const { data: items } = await sb.from('shop_items').select('*').eq('available', true).order('price');
-    if (!items || !items.length) { shopGrid.innerHTML = '<p style="color:var(--text-muted);font-style:italic">Sin items en la tienda.</p>'; return; }
-
-    let myBalance = 0, ownedIds = new Set();
-    if (auth.currentUser) {
-      const { data: freshProfile } = await sb.from('profiles').select('balance').eq('id', auth.currentUser.id).single();
-      myBalance = Number(freshProfile?.balance || 0);
-      const { data: myItems } = await sb.from('inventory').select('item_id').eq('user_id', auth.currentUser.id);
-      ownedIds = new Set((myItems || []).map(i => i.item_id));
-      $('#shopBalance').textContent = myBalance.toLocaleString();
-    } else {
-      $('#shopBalance').textContent = '—';
-    }
-
-    shopGrid.innerHTML = items.map(it => {
-      const owned = ownedIds.has(it.id);
-      const outOfStock = it.stock !== -1 && it.stock <= 0;
-      const canAfford = myBalance >= it.price;
-      const disabled = !auth.currentUser || owned || outOfStock || !canAfford;
-      let btnLabel = `Comprar ${it.price} BSC`;
-      if (!auth.currentUser) btnLabel = 'Inicia sesión';
-      else if (owned) btnLabel = '✅ Ya lo tienes';
-      else if (outOfStock) btnLabel = 'Agotado';
-      else if (!canAfford) btnLabel = `Faltan ${it.price - myBalance} BSC`;
-      return `<div class="shop-item ${owned?'owned':''} ${outOfStock?'out':''}">
-        <div class="shop-category">${it.category||'general'}</div>
-        <div class="shop-icon">${it.icon||'🎁'}</div>
-        <div class="shop-name">${it.name} ${owned?'<span class="shop-owned-badge">tuyo</span>':''}</div>
-        <div class="shop-desc">${it.description||''}</div>
-        <div class="shop-meta"><span class="shop-price">${it.price} BSC</span><span>${it.stock===-1?'∞':'stock: '+it.stock}</span></div>
-        <button class="btn ${disabled?'btn-secondary':'btn-primary'} btn-full" data-buy="${it.id}" ${disabled?'disabled':''}>${btnLabel}</button>
-      </div>`;
-    }).join('');
-
-    $$('.shop-grid [data-buy]').forEach(b => b.addEventListener('click', () => buyItem(b.dataset.buy)));
-  }
-
-  async function buyItem(itemId) {
-    if (!auth.currentUser) return toast('Inicia sesión', 'error');
-    const { error } = await sb.rpc('purchase_item', { p_item_id: itemId });
-    if (error) return toast('Error: ' + error.message, 'error');
-    const { data: item } = await sb.from('shop_items').select('name').eq('id', itemId).single();
-    toast(`✅ Compra realizada: ${item?.name||itemId}`, 'ok');
-    // Email de confirmación
-    try {
-      if (window.emailjs && auth.currentUser.email && CONFIG.emailjs.templateId !== 'TU_TEMPLATE_ID') {
-        await emailjs.send(CONFIG.emailjs.serviceId, CONFIG.emailjs.templateId, {
-          to_email: auth.currentUser.email,
-          subject: `Compra confirmada: ${item?.name||itemId}`,
-          message: `Has comprado "${item?.name||itemId}". Gracias.`,
+      try {
+        await emailjs.send(EMAILJS_CONFIG.serviceID, EMAILJS_CONFIG.templateID, {
+          to_email: email,
+          otp_code: code
         });
+
+        // Mostrar formulario de verificación
+        $('#signupForm').classList.add('hidden');
+        $('#verifyForm').classList.remove('hidden');
+        $('#modalTitle').textContent = 'Verificar correo';
+        $('#verifyEmailDisplay').textContent = email;
+        showToast('Código enviado. Revisa tu bandeja de entrada.');
+      } catch (err) {
+        console.error('Error EmailJS:', err);
+        // Si EmailJS falla (por ejemplo, configuración incompleta), mostrar aviso
+        errorEl.textContent = 'No se pudo enviar el código. Verifica tu configuración de EmailJS.';
+        errorEl.classList.add('visible');
+        // Para pruebas, mostrar el código en consola (no en producción)
+        console.warn('Código de verificación (modo debug):', code);
       }
-    } catch (e) { console.warn('EmailJS:', e); }
-    await loadProfile();
-    loadShop();
-    if (auth.currentUser) { loadDashboard(); }
-  }
-
-  /* =========================================================
-     ADMIN
-     ========================================================= */
-  async function loadAdminAll() {
-    if (auth.profile?.role !== 'admin') return;
-    loadAdminShopList();
-    loadReportsList();
-  }
-
-  async function loadAdminShopList() {
-    const list = $('#adminShopList');
-    const { data: items } = await sb.from('shop_items').select('*').order('id');
-    if (!items || !items.length) { list.innerHTML = '<p style="color:var(--text-muted);font-style:italic">Tienda vacía</p>'; return; }
-    list.innerHTML = items.map(it => `
-      <div class="admin-item-row" data-id="${it.id}">
-        <span style="font-size:1.4rem">${it.icon||'🎁'}</span>
-        <input data-field="name" value="${it.name||''}">
-        <input data-field="price" type="number" value="${it.price||0}">
-        <input data-field="stock" type="number" value="${it.stock}">
-        <input data-field="category" value="${it.category||'general'}">
-        <button data-action="save" data-id="${it.id}">💾</button>
-      </div>
-    `).join('');
-    $$('#adminShopList button[data-action="save"]').forEach(b => b.addEventListener('click', async () => {
-      const row = b.closest('.admin-item-row');
-      const id = row.dataset.id;
-      const name = row.querySelector('[data-field="name"]').value.trim();
-      const price = Number(row.querySelector('[data-field="price"]').value);
-      const stock = Number(row.querySelector('[data-field="stock"]').value);
-      const category = row.querySelector('[data-field="category"]').value.trim() || 'general';
-      const { error } = await sb.from('shop_items').update({ name, price, stock, category }).eq('id', id);
-      if (error) return toast('Error: ' + error.message, 'error');
-      toast('✅ Item actualizado', 'ok');
-      loadShop();
-    }));
-  }
-
-  $('#addShopItemForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const { error } = await sb.from('shop_items').insert({
-      id: $('#newItemId').value.trim(),
-      name: $('#newItemName').value.trim(),
-      description: $('#newItemDesc').value.trim(),
-      icon: $('#newItemIcon').value.trim() || '🎁',
-      price: Number($('#newItemPrice').value),
-      stock: Number($('#newItemStock').value),
-      available: true,
-      category: $('#newItemCategory').value,
     });
-    if (error) return msgInline($('#adminShopMessage'), error.message, 'error');
-    msgInline($('#adminShopMessage'), '✅ Item añadido', 'success');
-    $('#addShopItemForm').reset(); $('#newItemIcon').value = '🎁'; $('#newItemStock').value = -1;
-    loadAdminShopList(); loadShop();
-  });
 
-  $('#depositForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const { error } = await sb.rpc('admin_deposit', { p_username: $('#depositUser').value.trim(), p_amount: Number($('#depositAmount').value) });
-    if (error) return msgInline($('#depositMessage'), error.message, 'error');
-    msgInline($('#depositMessage'), '✅ Depósito realizado', 'success');
-    $('#depositForm').reset();
-  });
-
-  $('#emailForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (!window.emailjs) return msgInline($('#emailMessage'), 'EmailJS no cargado', 'error');
-    try {
-      await emailjs.send(CONFIG.emailjs.serviceId, CONFIG.emailjs.templateId, {
-        to_email: $('#emailTo').value.trim(),
-        subject: $('#emailSubject').value.trim(),
-        message: $('#emailText').value.trim(),
-      });
-      msgInline($('#emailMessage'), '✅ Email enviado', 'success');
-      $('#emailForm').reset();
-    } catch (err) { msgInline($('#emailMessage'), '❌ ' + (err.text || err.message), 'error'); }
-  });
-
-  async function loadReportsList() {
-    const list = $('#reportsList');
-    const { data: reports, error } = await sb.from('reports').select('*, profiles(username)').order('created_at', { ascending: false }).limit(50);
-    if (error) { list.innerHTML = '<p style="color:var(--danger)">Error: ' + error.message + '</p>'; return; }
-    if (!reports || !reports.length) { list.innerHTML = '<p style="color:var(--text-muted);font-style:italic">Sin reportes</p>'; return; }
-    list.innerHTML = reports.map(r => {
-      const date = new Date(r.created_at).toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
-      return `<div class="report-item">
-        <div><strong>${r.profiles?.username||'—'}</strong> · ${r.category} <span class="meta">· ${date}</span></div>
-        <a href="#" data-download="${r.file_path}" data-report-id="${r.id}">📥 Ver</a>
-      </div>`;
-    }).join('');
-    $$('#reportsList a[data-download]').forEach(a => a.addEventListener('click', async e => {
+    // --- VERIFICACIÓN (PASO 2) ---
+    $('#verifyForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const { data, error } = await sb.storage.from(CONFIG.reportBucket).createSignedUrl(a.dataset.download, 60);
-      if (error) return toast('Error: ' + error.message, 'error');
-      window.open(data.signedUrl, '_blank');
-    }));
-  }
+      const errorEl = $('#verifyError');
+      errorEl.classList.remove('visible');
+      errorEl.textContent = '';
 
-  /* =========================================================
-     INIT
-     ========================================================= */
-  (async function init() {
-    sb.auth.onAuthStateChange(async (event) => {
-      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-        await loadProfile();
-        if (auth.currentUser) {
-          const active = document.querySelector('.view.active')?.id;
-          if (active === 'view-cuenta') loadDashboard();
-          if (active === 'view-tienda') loadShop();
-        }
+      if (!pendingSignup) {
+        errorEl.textContent = 'No hay ninguna verificación pendiente.';
+        errorEl.classList.add('visible');
+        return;
+      }
+
+      const digits = Array.from($$('.code-digit')).map(i => i.value.trim()).join('');
+      if (digits.length !== 6) {
+        errorEl.textContent = 'Introduce el código completo de 6 dígitos.';
+        errorEl.classList.add('visible');
+        return;
+      }
+
+      if (digits !== pendingSignup.code) {
+        errorEl.textContent = 'El código no es correcto. Inténtalo de nuevo.';
+        errorEl.classList.add('visible');
+        return;
+      }
+
+      // Código correcto: crear cuenta
+      const users = getUsers();
+      const newUser = {
+        name: pendingSignup.name,
+        email: pendingSignup.email,
+        password: pendingSignup.password,
+        createdAt: Date.now(),
+        seedCount: 0
+      };
+      users.push(newUser);
+      saveUsers(users);
+
+      // Iniciar sesión automáticamente
+      currentUser = newUser;
+      saveSession({ email: newUser.email });
+
+      pendingSignup = null;
+      closeModal();
+      updateNav();
+      showToast(`¡Cuenta creada! Bienvenido, ${newUser.name}.`);
+    });
+
+    // --- REENVIAR CÓDIGO ---
+    $('#resendCodeBtn')?.addEventListener('click', async () => {
+      if (!pendingSignup) return;
+      const newCode = generateCode();
+      pendingSignup.code = newCode;
+      try {
+        await emailjs.send(EMAILJS_CONFIG.serviceID, EMAILJS_CONFIG.templateID, {
+          to_email: pendingSignup.email,
+          otp_code: newCode
+        });
+        showToast('Código reenviado.');
+      } catch (err) {
+        showToast('No se pudo reenviar el código.', 'error');
       }
     });
-    await loadProfile();
-    if (location.search) showView('escaner'); // URL sync activa
-  })();
 
-})();
-</script>
+    // --- LOGOUT ---
+    function logout() {
+      currentUser = null;
+      saveSession(null);
+      updateNav();
+      showToast('Sesión cerrada.');
+    }
+
+    // ============================================================
+    // EVENTOS DE UI
+    // ============================================================
+    $('#modalClose')?.addEventListener('click', closeModal);
+    $('#authModal')?.addEventListener('click', (e) => {
+      if (e.target === $('#authModal')) closeModal();
+    });
+
+    $$('.tab').forEach(tab => {
+      tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+    });
+
+    // Manejo de inputs de código (auto-avance)
+    $$('.code-digit').forEach((input, idx, arr) => {
+      input.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/\D/g, '');
+        e.target.value = val.slice(0, 1);
+        if (val && idx < arr.length - 1) arr[idx + 1].focus();
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+          arr[idx - 1].focus();
+        }
+      });
+    });
+
+    // ============================================================
+    // INICIALIZACIÓN
+    // ============================================================
+    (function init() {
+      // Restaurar sesión si existe
+      const session = getSession();
+      if (session) {
+        const users = getUsers();
+        const user = users.find(u => u.email === session.email);
+        if (user) currentUser = user;
+      }
+      updateNav();
+
+      // Si el modal se abre desde el hero (botón de login)
+      // Los botones del nav ya se encargan
+    })();
+  </script>
 </body>
 </html>
